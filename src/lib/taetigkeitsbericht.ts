@@ -187,7 +187,14 @@ export function angestelltenSoll(isoDatum: string, wochenSoll?: WochenSoll | nul
  * Geht dem Arbeitszeitmodell vor, ohne Beschäftigungsgrad. Spiegel der
  * SQL-Funktion tages_soll.
  */
-export type WochenSoll = { woche: number[]; gerade_kw?: number[] | null };
+export type WochenSollMuster = { woche: number[]; gerade_kw?: number[] | null };
+/**
+ * `ab`: spätere Änderungen mit Stichtag (Wunsch J. Maurer 30.11.2026:
+ * „ab 1.12.2026 … 20 Std pro Woche“). Ab `datum` (YYYY-MM-DD) gilt das
+ * dortige Muster; davor `woche`/`gerade_kw`. So bleiben vergangene Berichte
+ * mit dem alten Soll richtig.
+ */
+export type WochenSoll = WochenSollMuster & { ab?: (WochenSollMuster & { datum: string })[] | null };
 
 export function istWochenSoll(v: unknown): v is WochenSoll {
   return !!v && typeof v === "object" && Array.isArray((v as WochenSoll).woche);
@@ -201,8 +208,22 @@ export function isoKw(isoDatum: string): number {
   return 1 + Math.round(((d.getTime() - jan4.getTime()) / 86400000 - 3 + ((jan4.getDay() + 6) % 7)) / 7);
 }
 
+/** Das am Tag gültige Muster: letzte `ab`-Änderung mit datum ≤ Tag, sonst das Grundmuster. */
+export function wochenSollAm(isoDatum: string, ws: WochenSoll): WochenSollMuster {
+  let m: WochenSollMuster = ws;
+  let bis = "";
+  for (const a of Array.isArray(ws.ab) ? ws.ab : []) {
+    if (a && Array.isArray(a.woche) && typeof a.datum === "string" && a.datum <= isoDatum && a.datum >= bis) {
+      m = a;
+      bis = a.datum;
+    }
+  }
+  return m;
+}
+
 export function sollAusWoche(isoDatum: string, ws: WochenSoll): number {
-  const woche = ws.gerade_kw && isoKw(isoDatum) % 2 === 0 ? ws.gerade_kw : ws.woche;
+  const m = wochenSollAm(isoDatum, ws);
+  const woche = m.gerade_kw && isoKw(isoDatum) % 2 === 0 ? m.gerade_kw : m.woche;
   return Number(woche?.[wochentagIndex(isoDatum)] ?? 0) || 0;
 }
 

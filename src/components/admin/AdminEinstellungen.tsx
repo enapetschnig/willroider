@@ -12,7 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { istWochenSoll, type WochenSoll } from "@/lib/taetigkeitsbericht";
+import { istWochenSoll, wochenSollAm, type WochenSoll, type WochenSollMuster } from "@/lib/taetigkeitsbericht";
 import type {
   Database,
   UrlaubModell,
@@ -49,8 +49,13 @@ const DEFAULT: Omit<Editable, "profile_id"> = {
 
 const TAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const zahl = (n: number) => String(n).replace(".", ",");
+const heuteIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const datumKurz = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 /** Kurzanzeige: „2 · 2 · 2 · 1/1,5 · 0 = 7,25 h/Wo" */
-const wochenSollText = (ws: WochenSoll) => {
+const musterText = (ws: WochenSollMuster) => {
   const tag = (i: number) => {
     const a = Number(ws.woche[i] ?? 0);
     const b = ws.gerade_kw ? Number(ws.gerade_kw[i] ?? 0) : a;
@@ -59,6 +64,12 @@ const wochenSollText = (ws: WochenSoll) => {
   const summe = (w: number[]) => w.reduce((x, y) => x + (Number(y) || 0), 0);
   const schnitt = ws.gerade_kw ? (summe(ws.woche) + summe(ws.gerade_kw)) / 2 : summe(ws.woche);
   return `${[0, 1, 2, 3, 4].map(tag).join(" · ")} = ${zahl(Math.round(schnitt * 100) / 100)} h/Wo`;
+};
+/** Heute gültiges Muster, dazu kommende Änderungen „· ab 01.12.2026: 5 · 5 · 5 · 5 · 0 = 20 h/Wo". */
+const wochenSollText = (ws: WochenSoll) => {
+  const heute = heuteIso();
+  const kommend = (ws.ab ?? []).filter((a) => a.datum > heute).sort((x, y) => x.datum.localeCompare(y.datum));
+  return [musterText(wochenSollAm(heute, ws)), ...kommend.map((a) => `ab ${datumKurz(a.datum)}: ${musterText(a)}`)].join(" · ");
 };
 
 /**
@@ -88,6 +99,12 @@ function WochenSollDialog({
     wert?.gerade_kw ? wert.gerade_kw.map((n) => zahl(Number(n) || 0)) : wert ? wert.woche.map((n) => zahl(Number(n) || 0)) : leer,
   );
   const [speichert, setSpeichert] = useState(false);
+  /** Änderungen mit Stichtag (Wunsch J. Maurer 30.11.2026: „ab 1.12.2026 … 20 Std pro Woche"). */
+  const [abListe, setAbListe] = useState<NonNullable<WochenSoll["ab"]>>(
+    [...(wert?.ab ?? [])].sort((x, y) => x.datum.localeCompare(y.datum)),
+  );
+  /** Leer = Grundmuster ändern; Datum = neues Muster gilt ab diesem Tag. */
+  const [giltAb, setGiltAb] = useState("");
   const zuZahlen = (a: string[]) => a.map((v) => Math.max(0, Number(String(v).replace(",", ".")) || 0));
 
   const speichern = async (ws: WochenSoll | null) => {
@@ -145,6 +162,19 @@ function WochenSollDialog({
             Tätigkeitsbericht, in der Auswertung und beim Urlaub statt des Arbeitszeit-Modells.
           </p>
           <div className="space-y-1">
+            {wert && (
+              <div className="flex items-center gap-2 pb-1">
+                <span className="text-xs font-medium">Gilt ab</span>
+                <Input
+                  type="date"
+                  value={giltAb}
+                  onChange={(e) => setGiltAb(e.target.value)}
+                  className="h-8 w-40 text-xs"
+                  aria-label="Gilt ab"
+                />
+                <span className="text-[10px] text-muted-foreground">leer = von Anfang an</span>
+              </div>
+            )}
             <div className="text-xs font-medium">{abwechselnd ? "Ungerade Kalenderwochen" : "Jede Woche"}</div>
             {zeile(woche, setWoche)}
           </div>
@@ -158,6 +188,26 @@ function WochenSollDialog({
               {zeile(gerade, setGerade)}
             </div>
           )}
+          {abListe.length > 0 && (
+            <div className="space-y-1 border-t pt-2">
+              <div className="text-xs font-medium">Änderungen mit Stichtag</div>
+              {abListe.map((a) => (
+                <div key={a.datum} className="flex items-center justify-between gap-2 text-xs">
+                  <span>
+                    ab {datumKurz(a.datum)}: {musterText(a)}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-6 px-2 text-xs"
+                    onClick={() => setAbListe((l) => l.filter((x) => x.datum !== a.datum))}
+                  >
+                    Entfernen
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
         <DialogFooter className="gap-2 sm:justify-between">
           {wert ? (
@@ -168,9 +218,21 @@ function WochenSollDialog({
             <span />
           )}
           <Button
-            onClick={() =>
-              speichern({ woche: zuZahlen(woche), ...(abwechselnd ? { gerade_kw: zuZahlen(gerade) } : {}) })
-            }
+            onClick={() => {
+              const muster: WochenSollMuster = {
+                woche: zuZahlen(woche),
+                ...(abwechselnd ? { gerade_kw: zuZahlen(gerade) } : {}),
+              };
+              if (wert && /^\d{4}-\d{2}-\d{2}$/.test(giltAb)) {
+                // Grundmuster bleibt, neues Muster gilt ab dem Stichtag.
+                const ab = [...abListe.filter((a) => a.datum !== giltAb), { datum: giltAb, ...muster }].sort((x, y) =>
+                  x.datum.localeCompare(y.datum),
+                );
+                speichern({ woche: wert.woche, ...(wert.gerade_kw ? { gerade_kw: wert.gerade_kw } : {}), ab });
+              } else {
+                speichern({ ...muster, ...(abListe.length ? { ab: abListe } : {}) });
+              }
+            }}
             disabled={speichert}
           >
             Speichern

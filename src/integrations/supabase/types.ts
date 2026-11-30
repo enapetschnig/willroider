@@ -647,7 +647,7 @@ export type Database = {
           urlaub_stichtag_monat: number | null;
           za_faktor: number;
           arbeitszeitmodell: ArbeitszeitModell;
-          /** Eigenes Wochen-Soll {woche:[Mo..So], gerade_kw?:[Mo..So]} — geht dem Modell vor. */
+          /** Eigenes Wochen-Soll {woche:[Mo..So], gerade_kw?:[Mo..So], ab?:[{datum,woche,gerade_kw?}]} — geht dem Modell vor; ab Stichtag gilt das ab-Muster. */
           soll_woche: Json | null;
           created_at: string;
           updated_at: string;

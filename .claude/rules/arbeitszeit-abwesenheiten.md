@@ -26,7 +26,12 @@ paths:
   Person ohne Einstellungs-Zeile: Modell aus `zeiterfassung_typ`, nicht „zimmerei_sommer“.
 - **Köstenberger** (geringfügig): seit 27.10. jede Woche Mo–Mi 2, Do 1,5 = 7,5 h, **kein** Wechsel
   gerade/ungerade KW mehr (J. Maurer: „immer 7,5 Wochenstunden … jede Woche gleich“).
-  Migration `20261027110000_soll_woche_koestenberger.sql`.
+  Migration `20261027110000_soll_woche_koestenberger.sql`. **Ab 01.12.2026 Mo–Do je 5 h = 20 h/Wo** (J. Maurer 30.11.),
+  bis 30.11. weiter 7,5 h — Migration `20261130100000_soll_woche_ab_datum.sql`.
+- **Wochen-Soll mit Stichtag** (30.11.2026): `soll_woche.ab = [{datum, woche, gerade_kw?}]`, ab `datum` gilt das Muster,
+  davor `woche`. Nie einfach `woche` überschreiben, wenn sich das Soll ab einem Datum ändert — sonst rechnen vergangene
+  Berichte/Urlaub mit dem neuen Soll. JS `wochenSollAm`/`sollAusWoche`, SQL `soll_woche_am`/`tages_soll`; Verwaltung →
+  Arbeitszeit → Mitarbeiter-Einstellungen → Wochen-Soll → „Gilt ab“. Test `tests/roboter/2026-11-30-wochen-soll-ab-datum.spec.ts`.
 - Wochenend-/Feiertagstage werden bei Auswahl und Verschieben übersprungen; Urlaub nur Werktage
   (Christoph, 07/2026: „Nur Werktage wie bisher“). Feiertage: `src/lib/feiertage.ts`
   (Kopie in `supabase/functions/_shared/feiertage.ts` — beide pflegen).
