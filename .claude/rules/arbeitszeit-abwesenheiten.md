@@ -43,6 +43,10 @@ paths:
   Neuer Abwesenheitstyp: überall dort ergänzen, wo `berufsschule` vorkommt (`git grep berufsschule`).
   Fallstrick: `ALTER TYPE … ADD VALUE` muss allein committet sein, bevor er benutzt wird.
 - Monatsabschluss rechnet für jeden Nicht-Arbeits-Status Tages-Soll (`baustelle`/`firma` → netto).
+- **ZA/Überstunden** (Frage M. Granitzer 01.12.2026): es gibt keinen eigenen Status „Zeitausgleich“ — früher aus = echte
+  Zeit eintragen, beim BSB-„Bestätigen“ bucht `monatsabschluss_durchfuehren` Ist−Soll (× `za_faktor`) aufs ZA-Konto
+  (Plus wird gesammelt, ganzer Tag ohne Eintrag = minus Tages-Soll). Auszahlung nur als Büro-Buchung (`za_buchungen.art='auszahlung'`,
+  Verwaltung → ZA-Konten); ob ausbezahlt wird, entscheidet die Firma. Saldo auf Mein Tag für MA seit 14.07. ausgeblendet (`ZEITKONTEN_SICHTBAR`).
 - Urlaub: genehmigter Urlaub lässt sich löschen, Konto wird gutgeschrieben (J. Maurer, 31.08./01.09.);
   „Zeitraum ändern“ passt Antrag und Tageszahl an. Genehmigen mit Recht `urlaub.genehmigen`.
 - Stundenweise Abwesenheit/Krankheit möglich (31.08./13.08.).
