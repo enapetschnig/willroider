@@ -93,18 +93,36 @@ function WochenSollDialog({
 }) {
   const { toast } = useToast();
   const leer = ["", "", "", "", "", "", ""];
-  const [woche, setWoche] = useState<string[]>(wert ? wert.woche.map((n) => zahl(Number(n) || 0)) : leer);
-  const [abwechselnd, setAbwechselnd] = useState(!!wert?.gerade_kw);
-  const [gerade, setGerade] = useState<string[]>(
-    wert?.gerade_kw ? wert.gerade_kw.map((n) => zahl(Number(n) || 0)) : wert ? wert.woche.map((n) => zahl(Number(n) || 0)) : leer,
-  );
-  const [speichert, setSpeichert] = useState(false);
+  const alsText = (w: number[]) => w.map((n) => zahl(Number(n) || 0));
   /** Änderungen mit Stichtag (Wunsch J. Maurer 30.11.2026: „ab 1.12.2026 … 20 Std pro Woche"). */
   const [abListe, setAbListe] = useState<NonNullable<WochenSoll["ab"]>>(
     [...(wert?.ab ?? [])].sort((x, y) => x.datum.localeCompare(y.datum)),
   );
+  // Vorbelegt wird das HEUTE gültige Muster samt seinem Stichtag – sonst
+  // stünde ab dem Stichtag das alte Grundmuster im Dialog und „Speichern“
+  // ohne Datum würde das Soll vor dem Stichtag ändern (Gegenprobe 01.12.2026).
+  const heuteAb = wert ? [...abListe].reverse().find((a) => a.datum <= heuteIso()) : undefined;
+  const start: WochenSollMuster | null = heuteAb ?? wert;
+  const [woche, setWoche] = useState<string[]>(start ? alsText(start.woche) : leer);
+  const [abwechselnd, setAbwechselnd] = useState(!!start?.gerade_kw);
+  const [gerade, setGerade] = useState<string[]>(
+    start ? alsText(start.gerade_kw ?? start.woche) : leer,
+  );
+  const [speichert, setSpeichert] = useState(false);
   /** Leer = Grundmuster ändern; Datum = neues Muster gilt ab diesem Tag. */
-  const [giltAb, setGiltAb] = useState("");
+  const [giltAb, setGiltAb] = useState(heuteAb?.datum ?? "");
+  /** Muster in die Felder laden (beim Wechsel von „Gilt ab“ auf leer oder einen vorhandenen Stichtag). */
+  const laden = (m: WochenSollMuster) => {
+    setWoche(alsText(m.woche));
+    setAbwechselnd(!!m.gerade_kw);
+    setGerade(alsText(m.gerade_kw ?? m.woche));
+  };
+  const giltAbSetzen = (d: string) => {
+    setGiltAb(d);
+    const vorhanden = abListe.find((a) => a.datum === d);
+    if (vorhanden) laden(vorhanden);
+    else if (!d && wert) laden(wert);
+  };
   const zuZahlen = (a: string[]) => a.map((v) => Math.max(0, Number(String(v).replace(",", ".")) || 0));
 
   const speichern = async (ws: WochenSoll | null) => {
@@ -168,11 +186,13 @@ function WochenSollDialog({
                 <Input
                   type="date"
                   value={giltAb}
-                  onChange={(e) => setGiltAb(e.target.value)}
+                  onChange={(e) => giltAbSetzen(e.target.value)}
                   className="h-8 w-40 text-xs"
                   aria-label="Gilt ab"
                 />
-                <span className="text-[10px] text-muted-foreground">leer = von Anfang an</span>
+                <span className="text-[10px] text-muted-foreground">
+                  {abListe.length ? "leer = Grundmuster vor dem ersten Stichtag" : "leer = von Anfang an"}
+                </span>
               </div>
             )}
             <div className="text-xs font-medium">{abwechselnd ? "Ungerade Kalenderwochen" : "Jede Woche"}</div>
@@ -200,7 +220,13 @@ function WochenSollDialog({
                     size="sm"
                     variant="ghost"
                     className="h-6 px-2 text-xs"
-                    onClick={() => setAbListe((l) => l.filter((x) => x.datum !== a.datum))}
+                    onClick={() => {
+                      setAbListe((l) => l.filter((x) => x.datum !== a.datum));
+                      if (a.datum === giltAb) {
+                        setGiltAb("");
+                        if (wert) laden(wert);
+                      }
+                    }}
                   >
                     Entfernen
                   </Button>

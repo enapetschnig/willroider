@@ -32,6 +32,8 @@ paths:
   davor `woche`. Nie einfach `woche` überschreiben, wenn sich das Soll ab einem Datum ändert — sonst rechnen vergangene
   Berichte/Urlaub mit dem neuen Soll. JS `wochenSollAm`/`sollAusWoche`, SQL `soll_woche_am`/`tages_soll`; Verwaltung →
   Arbeitszeit → Mitarbeiter-Einstellungen → Wochen-Soll → „Gilt ab“. Test `tests/roboter/2026-11-30-wochen-soll-ab-datum.spec.ts`.
+  Dialog lädt das **heute gültige** Muster samt seinem „Gilt ab“ (Gegenprobe 01.12.: vorher stand nach dem Stichtag das
+  Grundmuster drin, Speichern ohne Datum änderte so das alte Soll); „Gilt ab“ leeren lädt das Grundmuster.
 - Wochenend-/Feiertagstage werden bei Auswahl und Verschieben übersprungen; Urlaub nur Werktage
   (Christoph, 07/2026: „Nur Werktage wie bisher“). Feiertage: `src/lib/feiertage.ts`
   (Kopie in `supabase/functions/_shared/feiertage.ts` — beide pflegen).
