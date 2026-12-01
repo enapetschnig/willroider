@@ -1,5 +1,12 @@
 # Journal
 
+## 2026-12-01 – Tätigkeitsbericht: entfernte Vormonats-Zeilen bleiben weg (J. Mainhard)
+- Wunsch: „Die Projekte vom Vormonat sind bei mir und Horvath automatisch da und gehen nicht zu löschen.“
+- Ursache: Übernahme aus der Vorperiode (23.11., N. Gwenger) — Mistkübel änderte nur den Browser-Zustand.
+- Neu: Tabelle `taetigkeitsbericht_zeilen_entfernt` (Migration 20261201200000, live eingespielt), Merker beim Entfernen,
+  Löschen beim Wieder-Hinzufügen, Knopf „leere entfernen“. Test 2026-12-01-taetigkeitsbericht-zeile-entfernen-bleibt (alter Stand rot, neu grün).
+- `tests/roboter/grund.txt` angelegt.
+
 ## 2026-11-25 — Regieberichte: mehrere je Tag, Datum ändern (J. Maurer)
 - Migration `20261125100000_regieberichte_mehrere_je_tag.sql` (live): UNIQUE nur noch für Bautagesbericht (Teilindex), Audit loggt Datumsänderung.
 - `useBericht.ts` (`ladeRegieberichteAmTag`, `findeOderErstelleBericht(…, {neu})`, Übernehmen legt immer neu an), `Berichte.tsx` (Auswahl im Dialog,

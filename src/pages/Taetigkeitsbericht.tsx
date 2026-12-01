@@ -409,16 +409,30 @@ export default function Taetigkeitsbericht() {
     if (!zielMa) return;
     let aktiv = true;
     const vor = periodeVerschieben(periode, -1);
-    void (supabase as any)
-      .from("stunden_tage")
-      .select("stunden_taetigkeiten(baustelle_id, taetigkeit_id, art, stunden)")
-      .eq("mitarbeiter_id", zielMa)
-      .gte("datum", vor.von)
-      .lte("datum", vor.bis)
-      .then(({ data }: { data: any[] | null }) => {
-        if (!aktiv) return;
-        setVorperiode({ fuer: periodeSchluessel, keys: vorperiodeKeys(data ?? []) });
+    void Promise.all([
+      (supabase as any)
+        .from("stunden_tage")
+        .select("stunden_taetigkeiten(baustelle_id, taetigkeit_id, art, stunden)")
+        .eq("mitarbeiter_id", zielMa)
+        .gte("datum", vor.von)
+        .lte("datum", vor.bis),
+      // Mit dem Mistkübel entfernte Zeilen dieser Periode bleiben weg
+      // (J. Mainhard, 01.12.2026: „gehen nicht zu löschen“ — vorher kamen sie
+      // nach Neuladen/Periodenwechsel wieder). Fehler → einfach nichts filtern.
+      (supabase as any)
+        .from("taetigkeitsbericht_zeilen_entfernt")
+        .select("zeile_key")
+        .eq("mitarbeiter_id", zielMa)
+        .eq("jahr", periode.jahr)
+        .eq("monat", periode.monat),
+    ]).then(([tage, weg]: { data: any[] | null }[]) => {
+      if (!aktiv) return;
+      const entfernt = new Set((weg.data ?? []).map((r: { zeile_key: string }) => r.zeile_key));
+      setVorperiode({
+        fuer: periodeSchluessel,
+        keys: vorperiodeKeys(tage.data ?? []).filter((k) => !entfernt.has(k)),
       });
+    });
     return () => {
       aktiv = false;
     };
@@ -439,6 +453,32 @@ export default function Taetigkeitsbericht() {
       return neu.length > 0 ? [...cur, ...neu] : cur;
     });
   }, [vorperiode, periodeSchluessel, zeilenStamm]);
+
+  /** Leere Zeilen ausblenden und das für diese Person/Periode merken. */
+  const entferneZeilen = (keys: string[]) => {
+    if (keys.length === 0) return;
+    setSichtbar((c) => c.filter((k) => !keys.includes(k)));
+    void (supabase as any)
+      .from("taetigkeitsbericht_zeilen_entfernt")
+      .upsert(
+        keys.map((k) => ({ mitarbeiter_id: zielMa, jahr: periode.jahr, monat: periode.monat, zeile_key: k })),
+        { onConflict: "mitarbeiter_id,jahr,monat,zeile_key", ignoreDuplicates: true },
+      )
+      .then(({ error }: { error: { message: string } | null }) => {
+        if (error) console.warn("Zeile entfernen nicht gemerkt:", error.message);
+      });
+  };
+  /** Wieder hinzugefügte Zeile: Merker löschen. */
+  const zeileWiederAufnehmen = (key: string) => {
+    void (supabase as any)
+      .from("taetigkeitsbericht_zeilen_entfernt")
+      .delete()
+      .eq("mitarbeiter_id", zielMa)
+      .eq("jahr", periode.jahr)
+      .eq("monat", periode.monat)
+      .eq("zeile_key", key)
+      .then(() => undefined);
+  };
 
   // Zeilen, die angezeigt werden: alles mit Stunden plus manuell zugeschaltete.
   useEffect(() => {
@@ -1323,7 +1363,7 @@ export default function Taetigkeitsbericht() {
                           {gesamt === 0 && kannBearbeiten && (
                             <button
                               type="button"
-                              onClick={() => setSichtbar((c) => c.filter((k) => k !== zz.key))}
+                              onClick={() => entferneZeilen([zz.key])}
                               title="Zeile entfernen"
                               className="opacity-40 hover:opacity-100"
                             >
@@ -1387,6 +1427,7 @@ export default function Taetigkeitsbericht() {
                                     onSelect={() => {
                                       setSichtbar((c) => [...c, s.key]);
                                       uebernommenRef.current.keys.delete(s.key);
+                                      zeileWiederAufnehmen(s.key);
                                       setPickerOffen(false);
                                     }}
                                   >
@@ -1399,6 +1440,19 @@ export default function Taetigkeitsbericht() {
                         </Command>
                       </PopoverContent>
                     </Popover>
+                    {(() => {
+                      const leer = zeilen.filter((zz) => summeVon(zellen[zz.key] ?? {}) === 0).map((zz) => zz.key);
+                      return leer.length >= 2 ? (
+                        <button
+                          type="button"
+                          onClick={() => entferneZeilen(leer)}
+                          className="ml-3 inline-flex items-center gap-1 text-xs text-muted-foreground hover:underline"
+                          title="Alle Zeilen ohne Stunden entfernen"
+                        >
+                          <Trash2 className="h-3 w-3" /> leere entfernen
+                        </button>
+                      ) : null;
+                    })()}
                   </td>
                   {periode.tage.map((iso) => (
                     <td key={iso} style={{ ...tdZahl, background: spalteK(iso) }} />

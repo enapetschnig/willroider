@@ -1,0 +1,4 @@
+2026-11-13-wunsch-antwort-anzeigen.spec.ts
+2026-11-25-stunden-tageswechsel-mannschaft.spec.ts
+2026-11-07-taetigkeitsbericht-schnell-eintippen.spec.ts
+2026-11-18-menue-position-merken.spec.ts

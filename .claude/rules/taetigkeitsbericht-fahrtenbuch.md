@@ -21,6 +21,11 @@ paths:
   sofern noch wählbar (Baustelle aktiv/geplant) — als leere Zeilen, mit Mistkübel entfernbar. Leer gebliebene
   übernommene Zeilen kommen **nicht ins PDF** (Freigabe/Archiv ohne Leerzeilen, vgl. J. Maurer 22.09.).
   `vorperiodeKeys()` in `lib/taetigkeitsbericht.ts`; Test `tests/roboter/2026-11-23-taetigkeitsbericht-vormonat-baustellen.spec.ts`.
+- **Entfernen bleibt gespeichert** (J. Mainhard, 01.12.2026: „Projekte vom Vormonat … gehen nicht zu löschen“, auch bei
+  S. Horvath — Büro-Leute mit vielen Planungs-KST 1404895-JJNN): Ursache war, dass der Mistkübel nur im Browser ausblendete,
+  nach Neuladen/Periodenwechsel kamen die Zeilen wieder. Jetzt Tabelle `taetigkeitsbericht_zeilen_entfernt`
+  (Person, jahr, monat, zeile_key); „Kostenstelle hinzufügen“ löscht den Merker wieder; Knopf „leere entfernen“ ab 2 leeren
+  Zeilen. Zeilen mit Stunden stehen immer da. Test `tests/roboter/2026-12-01-taetigkeitsbericht-zeile-entfernen-bleibt.spec.ts`.
 - **Freigabe** wie Stundenberichte (J. Maurer, 21.09.): Menü „Tätigkeitsberichte“ (Recht
   `stunden.taetigkeitsbericht.freigeben`, Geschäftsführung bzw. Stellvertreter). Nach Freigabe ist die
   Periode gesperrt, „Wieder öffnen“ hebt das auf.
