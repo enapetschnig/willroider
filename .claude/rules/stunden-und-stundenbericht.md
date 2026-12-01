@@ -140,6 +140,8 @@ paths:
   (→ unterschrieben) hat keinen Knopf. Hinweis: vor der Büro-Bestätigung sperrt die DB unterschriebene Tage nicht — über
   „Stunden → Ändern“ kann der Mitarbeiter sie noch ändern (im Bericht selbst nicht); erst die Bestätigung sperrt (`month_locked`).
   Test `2026-12-01-bsb-zur-unterschrift-zuruecksetzen`.
+  Tägliche Erinnerung (`erinnerungen`, bsb_unterschrift): für zurückgesetzte Berichte zählt `zurueckgesetzt_am` statt `created_at`
+  (2 Tage–3 Wochen), sonst fiel ein älterer zurückgesetzter Bericht aus dem Fenster (Gegenprobe 01.12.2026).
 - Erinnern an Unterschrift (Glocke, „Alle n erinnern“) → siehe `push-erinnerungen.md`.
 - Fehler 29.10. (L. Schuller): `useState` hinter frühem Return → React #310, Seite stürzte für alle ab.
   Hooks immer vor `if (isLoading) return`.

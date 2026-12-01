@@ -8,6 +8,7 @@
 //                    Tätigkeitsbericht → alle 3 Tage (Feiertage, Betriebs-
 //                    urlaub laut Arbeitszeitkalender zählen nicht)
 //   bsb_unterschrift Bauarbeiter: Stundenbericht seit 2 Tagen offen → alle 3 Tage
+//                    (zurückgesetzte: ab dem Zurücksetzen)
 //   unterweisung     fällige Unterweisung (höchstens 14 Tage alt) nicht bestätigt → täglich
 //   tb_freigabe      Freigeber: N Tätigkeitsberichte warten → täglich
 //   bsb_kontrolle    Büro: N Stundenberichte warten auf Kontrolle → täglich
@@ -211,14 +212,18 @@ Deno.serve(async (req) => {
   {
     const grenze = new Date(Date.now() - 2 * 86400 * 1000).toISOString();
     const aeltestens = new Date(Date.now() - 21 * 86400 * 1000).toISOString();
-    const { data: offen } = await sb
-      .from("stunden_berichte")
-      .select("id, mitarbeiter_id, jahr, monat, teil")
-      .eq("status", "offen")
-      .lte("created_at", grenze)
-      .gte("created_at", aeltestens)
-      .range(0, 999);
-    for (const b of (offen ?? []) as Array<{ id: string; mitarbeiter_id: string; jahr: number; monat: number; teil: number }>) {
+    // Vom Büro zur nochmaligen Unterschrift zurückgesetzt (J. Maurer, 01.12.2026): dann zählt
+    // der Zeitpunkt des Zurücksetzens statt der Erstellung — sonst fiele ein älterer Bericht
+    // aus dem 3-Wochen-Fenster und der Mitarbeiter bekäme keine Erinnerung.
+    const sel = "id, mitarbeiter_id, jahr, monat, teil";
+    const [{ data: neu }, { data: zurueck }] = await Promise.all([
+      sb.from("stunden_berichte").select(sel).eq("status", "offen").is("zurueckgesetzt_am", null)
+        .lte("created_at", grenze).gte("created_at", aeltestens).range(0, 999),
+      sb.from("stunden_berichte").select(sel).eq("status", "offen")
+        .lte("zurueckgesetzt_am", grenze).gte("zurueckgesetzt_am", aeltestens).range(0, 999),
+    ]);
+    const offen = [...(neu ?? []), ...(zurueck ?? [])];
+    for (const b of offen as Array<{ id: string; mitarbeiter_id: string; jahr: number; monat: number; teil: number }>) {
       if (!alle.some((p) => p.id === b.mitarbeiter_id)) continue;
       geplant.push({
         userId: b.mitarbeiter_id,
