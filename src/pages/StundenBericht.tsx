@@ -4,8 +4,9 @@
  * Zeigt einen Halbmonats-Bericht eines Mitarbeiters als Raster
  * (Baustellen × Tage), handytauglich. Geänderte Tage (Abweichung vom
  * Snapshot bei Erzeugung) sind gelb. Workflow: offen → unterschrieben →
- * bestaetigt. Einmal unterschrieben (= abgeschickt) ist kein Wieder-Öffnen
- * mehr möglich; vor dem Abschicken nochmal genau kontrollieren.
+ * bestaetigt. Einmal unterschrieben (= abgeschickt) kann der Mitarbeiter
+ * nichts mehr ändern — die Verwaltung kann den Bericht aber „Zur nochmaligen
+ * Unterschrift zurücksetzen“ (J. Maurer, 01.12.2026), dann ist er wieder offen.
  */
 
 import { useEffect, useMemo, useState } from "react";
@@ -33,6 +34,7 @@ import {
   History,
   FileText,
   Mail,
+  RotateCcw,
 } from "lucide-react";
 import type { Database, TagStatus, BuchungStatus, StundenBerichtStatus } from "@/integrations/supabase/types";
 import { localIso } from "@/lib/dateFmt";
@@ -267,6 +269,7 @@ export default function StundenBericht() {
   /** Zweck der Büro-Unterschrift: nur bestätigen oder (bestätigen +) senden. */
   const [signZweck, setSignZweck] = useState<"bestaetigen" | "senden">("senden");
   const [bestaetigtBusy, setBestaetigtBusy] = useState(false);
+  const [zuruecksetzenBusy, setZuruecksetzenBusy] = useState(false);
 
   // ─── Prüf-Leiste (Wunsch J. Maurer, 22.10.2026) ──────────────────────
   // Alle Berichte derselben Periode alphabetisch nacheinander prüfen, ohne
@@ -490,6 +493,10 @@ export default function StundenBericht() {
   // Knopf schlug also garantiert fehl. Ein echtes Re-Send bräuchte einen
   // eigenen, bewussten Weg; bis dahin kein irreführender Knopf.
   const kannReVersenden = bericht.status === "bestaetigt" && isAdmin;
+  /** Verwaltung setzt einen unterschriebenen Bericht zurück, damit der
+   *  Mitarbeiter selbst ändern und nochmal unterschreiben kann (J. Maurer, 01.12.2026). */
+  const kannZuruecksetzen = bericht.status !== "offen" && isAdmin;
+  const zurueckgesetztAm = (bericht as any).zurueckgesetzt_am as string | null | undefined;
 
   const maName = bericht.mitarbeiter
     ? `${bericht.mitarbeiter.vorname ?? ""} ${bericht.mitarbeiter.nachname ?? ""}`.trim()
@@ -520,7 +527,7 @@ export default function StundenBericht() {
   const handleUnterschrift = async (dataUrl: string) => {
     if (
       !window.confirm(
-        "Bericht unterschreiben und abschicken? Nach dem Abschicken ist kein Wieder-Öffnen mehr möglich.",
+        "Bericht unterschreiben und abschicken? Danach kannst du nichts mehr ändern – nur das Büro kann ihn dir nochmal zum Ändern freigeben.",
       )
     )
       return;
@@ -613,6 +620,36 @@ export default function StundenBericht() {
       toast({ variant: "destructive", title: "PDF-Fehler", description: (e as Error).message });
     } finally {
       setDownloadBusy(false);
+    }
+  };
+
+  const zurUnterschriftZuruecksetzen = async () => {
+    const hinweis =
+      bericht.status === "versendet"
+        ? `\n\nDer Bericht ist schon ans Büro versendet – nach der neuen Unterschrift muss er nochmal bestätigt und gesendet werden.`
+        : bericht.status === "bestaetigt"
+          ? `\n\nDie Bestätigung wird dabei aufgehoben.`
+          : "";
+    if (
+      !window.confirm(
+        `Bericht von ${maName} zur nochmaligen Unterschrift zurücksetzen?\n\n${maName} kann dann die Stunden selbst ändern und muss neu unterschreiben. Was er ändert, ist danach gelb markiert.${hinweis}`,
+      )
+    )
+      return;
+    setZuruecksetzenBusy(true);
+    try {
+      const { error } = await (supabase as any).rpc("stunden_bericht_zur_unterschrift", { p_id: bericht.id });
+      if (error) throw error;
+      await qc.invalidateQueries({ queryKey: ["stunden_bericht"] });
+      await qc.invalidateQueries({ queryKey: ["stunden_berichte"] });
+      toast({
+        title: "Zurückgesetzt",
+        description: `${maName} sieht den Bericht jetzt wieder zum Unterschreiben. Mit „An Unterschrift erinnern“ kannst du ihm Bescheid geben.`,
+      });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Nicht zurückgesetzt", description: (e as Error).message });
+    } finally {
+      setZuruecksetzenBusy(false);
     }
   };
 
@@ -874,7 +911,11 @@ export default function StundenBericht() {
           ? "border-emerald-400 bg-emerald-50 text-emerald-900"
           : "border-amber-300 bg-amber-50 text-amber-900";
         const iconCls = geprueft ? "text-emerald-700" : "text-amber-700";
-        const nachWas = bericht.status === "offen" ? "nach Erstellung" : "nach der Unterschrift";
+        const nachWas = zurueckgesetztAm
+          ? "seit der ersten Unterschrift"
+          : bericht.status === "offen"
+            ? "nach Erstellung"
+            : "nach der Unterschrift";
         const text =
           geaendert.size === 1
             ? `1 Tag wurde ${nachWas} geändert`
@@ -1373,6 +1414,17 @@ export default function StundenBericht() {
             Ans Büro senden
           </Button>
         )}
+        {kannZuruecksetzen && (
+          <Button
+            variant="outline"
+            onClick={zurUnterschriftZuruecksetzen}
+            disabled={zuruecksetzenBusy}
+            className="min-w-[180px]"
+          >
+            {zuruecksetzenBusy ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <RotateCcw className="h-4 w-4 mr-1.5" />}
+            Zur nochmaligen Unterschrift zurücksetzen
+          </Button>
+        )}
       </div>
 
       {/* Mobile-Sticky-Footer mit Safe-Area-Padding */}
@@ -1409,6 +1461,17 @@ export default function StundenBericht() {
             >
               <Mail className="h-5 w-5 mr-2" />
               Ans Büro senden
+            </Button>
+          )}
+          {kannZuruecksetzen && (
+            <Button
+              variant="outline"
+              onClick={zurUnterschriftZuruecksetzen}
+              disabled={zuruecksetzenBusy}
+              className="w-full h-10"
+            >
+              {zuruecksetzenBusy ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <RotateCcw className="h-4 w-4 mr-1.5" />}
+              Zur Unterschrift zurücksetzen
             </Button>
           )}
           <div className="flex gap-2">

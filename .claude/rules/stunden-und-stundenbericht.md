@@ -132,6 +132,14 @@ paths:
   beim Kürzen des Tages stehen (8 → 6 h, Zulage 8). `zulageStundenBeimSpeichern()` in `lib/zulagen.ts` (zentral in
   `useSaveStundenTag`, gilt für alle Masken): Zulage = alte Arbeitsstunden → neue Arbeitsstunden; nie mehr als der Tag.
   Test `2026-11-21-zulagen-stunden-nachbearbeiten`.
+- **Zur nochmaligen Unterschrift zurücksetzen** (J. Maurer, 01.12.2026: „ich muss die möglichkeit haben ihn den Bericht zur
+  nochmaligen unterschrift zurück zu setzen damit er falsche stunden selber ändern kann“): Knopf im Stundenbericht (nur Verwaltung,
+  ab unterschrieben/bestätigt/versendet) → RPC `stunden_bericht_zur_unterschrift` setzt `offen`, leert Unterschrift/Bestätigung/
+  Versand, nimmt den Abschluss (ZA-Buchung) zurück, merkt `zurueckgesetzt_am`. Beim neuen Unterschreiben bleibt der Snapshot der
+  ERSTEN Unterschrift → Änderungen des Mitarbeiters gelb („seit der ersten Unterschrift“). Die alte RPC `stunden_bericht_wieder_oeffnen`
+  (→ unterschrieben) hat keinen Knopf. Hinweis: vor der Büro-Bestätigung sperrt die DB unterschriebene Tage nicht — über
+  „Stunden → Ändern“ kann der Mitarbeiter sie noch ändern (im Bericht selbst nicht); erst die Bestätigung sperrt (`month_locked`).
+  Test `2026-12-01-bsb-zur-unterschrift-zuruecksetzen`.
 - Erinnern an Unterschrift (Glocke, „Alle n erinnern“) → siehe `push-erinnerungen.md`.
 - Fehler 29.10. (L. Schuller): `useState` hinter frühem Return → React #310, Seite stürzte für alle ab.
   Hooks immer vor `if (isLoading) return`.
