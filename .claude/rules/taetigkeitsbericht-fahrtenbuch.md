@@ -26,6 +26,7 @@ paths:
   nach Neuladen/Periodenwechsel kamen die Zeilen wieder. Jetzt Tabelle `taetigkeitsbericht_zeilen_entfernt`
   (Person, jahr, monat, zeile_key); „Kostenstelle hinzufügen“ löscht den Merker wieder; Knopf „leere entfernen“ ab 2 leeren
   Zeilen. Zeilen mit Stunden stehen immer da. Test `tests/roboter/2026-12-01-taetigkeitsbericht-zeile-entfernen-bleibt.spec.ts`.
+  Lesen (RLS) wie alle TB-Tabellen inkl. `darf_tb_freigeben` — neue TB-Tabellen immer mit diesem Zusatz (Nachtrag 01.12.).
 - **Freigabe** wie Stundenberichte (J. Maurer, 21.09.): Menü „Tätigkeitsberichte“ (Recht
   `stunden.taetigkeitsbericht.freigeben`, Geschäftsführung bzw. Stellvertreter). Nach Freigabe ist die
   Periode gesperrt, „Wieder öffnen“ hebt das auf.
