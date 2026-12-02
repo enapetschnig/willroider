@@ -103,6 +103,11 @@ test("Alten Stundenbericht ohne Unterschrift als erledigt markieren und wieder √
   expect(b.bestaetigt_am).toBeNull();
   expect((await rest(`/rest/v1/monatsabschluss?mitarbeiter_id=eq.${ma.id}&select=id`, "GET")).length).toBe(0);
 
+  // Auch die Datenbank lehnt das Unterschreiben ab (nicht nur die Oberfl√§che).
+  r = await alsNutzer(ma.sitzung, "/rest/v1/rpc/stunden_bericht_unterschreiben", "POST", { p_id: bericht.id, p_unterschrift: "data:image/png;base64,iVBORw0KGgo=" });
+  expect(r.ok).toBeFalsy();
+  expect((await lies()).status).toBe("offen");
+
   // Nicht mehr in der Warteliste.
   await chefSeite.goto(`${APP}/stundenberichte`);
   await expect(chefSeite.getByRole("heading", { name: "Baustellenstundenberichte" })).toBeVisible({ timeout: 20_000 });

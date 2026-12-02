@@ -143,7 +143,7 @@ paths:
 - **Alte Berichte „ohne Unterschrift erledigt“** (J. Maurer, 02.12.2026: „Hier alle alten auf erfüllt setzen ab 1.12 für alle scharf
   schalten“): Spalte `stunden_berichte.erledigt_ohne_unterschrift_am` (Status bleibt `offen` — kein neuer Enum-Wert, alte PWA-Stände
   kennen ihn nicht), keine Bestätigung/ZA-Buchung/Versand/Archiv. Raus aus Warteliste, Dashboard-Karte, „Meine Stundenberichte“, Erinnerung;
-  Mitarbeiter kann ihn nicht mehr unterschreiben. Knopf im Stundenbericht (Verwaltung) „Ohne Unterschrift als erledigt markieren“ /
+  Mitarbeiter kann ihn nicht mehr unterschreiben — auch die RPC `stunden_bericht_unterschreiben` lehnt ihn ab (Gegenprobe 02.12.: anfangs nur Oberfläche). Knopf im Stundenbericht (Verwaltung) „Ohne Unterschrift als erledigt markieren“ /
   „Wieder auf Unterschrift warten“ (RPC `stunden_bericht_erledigt_setzen`). Alle 71 offenen bis 30.11. am 02.12. markiert (Sicherung
   `sicherung_20261202_bsb_alt_erledigt` + `~/roboter/sicherungen/willroider-2026-12-02-bsb-alt-erledigt/`). Neue `offen`-Abfragen: `wartetAufUnterschrift()`
   bzw. `useStundenBerichteList({ ohneErledigte: true })`. Test `2026-12-02-bsb-alte-erledigt-monatsordner`.
