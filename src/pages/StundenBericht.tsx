@@ -45,6 +45,7 @@ import {
   useStundenBerichteList,
   useStundenBerichtAktionen,
   logBerichtAenderung,
+  istErledigtOhneUnterschrift,
 } from "@/hooks/useStundenBericht";
 import { StundenberichtErinnernDialog, useLetzteErinnerung } from "@/components/StundenberichtErinnernDialog";
 import { geaenderteTage, type BerichtSnapshot } from "@/lib/stundenBerichtDiff";
@@ -268,6 +269,7 @@ export default function StundenBericht() {
   const [signZweck, setSignZweck] = useState<"bestaetigen" | "senden">("senden");
   const [bestaetigtBusy, setBestaetigtBusy] = useState(false);
   const [zuruecksetzenBusy, setZuruecksetzenBusy] = useState(false);
+  const [erledigtBusy, setErledigtBusy] = useState(false);
 
   // ─── Prüf-Leiste (Wunsch J. Maurer, 22.10.2026) ──────────────────────
   // Alle Berichte derselben Periode alphabetisch nacheinander prüfen, ohne
@@ -420,14 +422,20 @@ export default function StundenBericht() {
   };
 
   const istEigentuemer = bericht.mitarbeiter_id === user?.id;
+  /** Alter Bericht, von der Verwaltung ohne Unterschrift als erledigt markiert
+   *  (J. Maurer, 02.12.2026) — wartet nicht mehr, kein Unterschreiben/Erinnern. */
+  const erledigt = istErledigtOhneUnterschrift(bericht);
+  const erledigtAm = (bericht as any).erledigt_ohne_unterschrift_am as string | null | undefined;
   const editierbar =
-    (bericht.status === "offen" && istEigentuemer) ||
+    (bericht.status === "offen" && istEigentuemer && !erledigt) ||
     (bericht.status === "unterschrieben" && isAdmin);
   /** Vom Büro bestätigt — die geänderten Tage werden grün statt gelb,
    *  weil sie nochmal durchgeschaut + freigegeben wurden. */
   const geprueft =
     bericht.status === "bestaetigt" || bericht.status === "versendet";
-  const kannUnterschreiben = bericht.status === "offen" && istEigentuemer;
+  const kannUnterschreiben = bericht.status === "offen" && istEigentuemer && !erledigt;
+  const kannErledigen = bericht.status === "offen" && !erledigt && isAdmin;
+  const kannWiederOeffnen = erledigt && isAdmin;
   const kannBestaetigen = bericht.status === "unterschrieben" && isAdmin;
   // NUR 'bestaetigt' zeigt den Senden-Knopf. Für 'versendet' blendete die
   // App früher „Erneut ans Büro senden" ein — die Edge Function lehnt einen
@@ -449,7 +457,9 @@ export default function StundenBericht() {
   );
   const teilLabel =
     bericht.teil === 1 ? "Teil I (1.–16.)" : "Teil II (17.–Monatsende)";
-  const badge = STATUS_BADGE[bericht.status];
+  const badge = erledigt
+    ? { label: "Erledigt (ohne Unterschrift)", cls: "bg-zinc-100 text-zinc-600 border-zinc-300" }
+    : STATUS_BADGE[bericht.status];
 
   const openTag = (iso: string) => {
     if (!editierbar) return;
@@ -603,6 +613,26 @@ export default function StundenBericht() {
     }
   };
 
+  /** Alte Berichte ohne Unterschrift abhaken bzw. wieder öffnen (J. Maurer, 02.12.2026). */
+  const erledigtSetzen = async (wert: boolean) => {
+    const frage = wert
+      ? `Bericht von ${maName} ohne Unterschrift als erledigt markieren?\n\nEr verschwindet aus der Warteliste, ${maName} wird nicht mehr erinnert. Es wird nichts bestätigt, versendet oder aufs Zeitausgleich-Konto gebucht.`
+      : `Bericht von ${maName} wieder auf Unterschrift warten lassen?\n\n${maName} sieht ihn dann wieder zum Unterschreiben.`;
+    if (!window.confirm(frage)) return;
+    setErledigtBusy(true);
+    try {
+      const { error } = await (supabase as any).rpc("stunden_bericht_erledigt_setzen", { p_id: bericht.id, p_erledigt: wert });
+      if (error) throw error;
+      await qc.invalidateQueries({ queryKey: ["stunden_bericht"] });
+      await qc.invalidateQueries({ queryKey: ["stunden_berichte"] });
+      toast({ title: wert ? "Als erledigt markiert" : "Wartet wieder auf Unterschrift" });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Nicht geändert", description: (e as Error).message });
+    } finally {
+      setErledigtBusy(false);
+    }
+  };
+
   const handleBueroUnterschrift = (dataUrl: string) => {
     setBueroSignOpen(false);
     if (signZweck === "bestaetigen") {
@@ -705,7 +735,7 @@ export default function StundenBericht() {
                     {i + 1}/{reihe.length} · {b.mitarbeiter?.nachname ?? ""} {b.mitarbeiter?.vorname ?? ""}
                     {umfang === "wartend_alle" ? ` (${MONAT_KURZ[b.monat - 1]} ${b.teil === 1 ? "I" : "II"})` : ""}
                     {" — "}
-                    {STATUS_KURZ[b.status]}
+                    {istErledigtOhneUnterschrift(b) ? "erledigt (ohne Unterschrift)" : STATUS_KURZ[b.status]}
                   </option>
                 ))}
               </select>
@@ -769,12 +799,12 @@ export default function StundenBericht() {
               <Badge variant="outline" className={badge.cls}>
                 {badge.label}
               </Badge>
-              {isAdmin && bericht.status === "offen" && (
+              {isAdmin && bericht.status === "offen" && !erledigt && (
                 <Button size="sm" variant="outline" className="h-8" onClick={() => setErinnernOffen(true)}>
                   <BellRing className="h-3.5 w-3.5 mr-1.5" /> An Unterschrift erinnern
                 </Button>
               )}
-              {isAdmin && bericht.status === "offen" && letzteErinnerung[bericht.mitarbeiter_id] && (
+              {isAdmin && bericht.status === "offen" && !erledigt && letzteErinnerung[bericht.mitarbeiter_id] && (
                 <span className="text-[11px] text-muted-foreground">
                   zuletzt erinnert am {fmtTs(letzteErinnerung[bericht.mitarbeiter_id])}
                 </span>
@@ -842,6 +872,16 @@ export default function StundenBericht() {
           </div>
         </CardContent>
       </Card>
+
+      {erledigt && (
+        <div className="rounded-lg border border-zinc-300 bg-zinc-50 p-3 flex items-center gap-2 flex-wrap text-sm text-zinc-700">
+          <Check className="h-4 w-4 shrink-0" />
+          <span className="flex-1">
+            Von der Verwaltung ohne Unterschrift als erledigt markiert
+            {erledigtAm ? ` (${fmtTs(erledigtAm)})` : ""}. Keine Bestätigung, kein Versand, keine Zeitausgleich-Buchung.
+          </span>
+        </div>
+      )}
 
       {archivFehlt && (
         <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 flex items-center gap-2 flex-wrap text-sm text-amber-900">
@@ -1388,6 +1428,17 @@ export default function StundenBericht() {
             Zur nochmaligen Unterschrift zurücksetzen
           </Button>
         )}
+        {(kannErledigen || kannWiederOeffnen) && (
+          <Button
+            variant="outline"
+            onClick={() => erledigtSetzen(kannErledigen)}
+            disabled={erledigtBusy}
+            className="min-w-[180px]"
+          >
+            {erledigtBusy ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : kannErledigen ? <Check className="h-4 w-4 mr-1.5" /> : <RotateCcw className="h-4 w-4 mr-1.5" />}
+            {kannErledigen ? "Ohne Unterschrift als erledigt markieren" : "Wieder auf Unterschrift warten"}
+          </Button>
+        )}
       </div>
 
       {/* Mobile-Sticky-Footer mit Safe-Area-Padding */}
@@ -1435,6 +1486,17 @@ export default function StundenBericht() {
             >
               {zuruecksetzenBusy ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <RotateCcw className="h-4 w-4 mr-1.5" />}
               Zur Unterschrift zurücksetzen
+            </Button>
+          )}
+          {(kannErledigen || kannWiederOeffnen) && (
+            <Button
+              variant="outline"
+              onClick={() => erledigtSetzen(kannErledigen)}
+              disabled={erledigtBusy}
+              className="w-full h-10"
+            >
+              {erledigtBusy ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : kannErledigen ? <Check className="h-4 w-4 mr-1.5" /> : <RotateCcw className="h-4 w-4 mr-1.5" />}
+              {kannErledigen ? "Ohne Unterschrift erledigt" : "Wieder auf Unterschrift warten"}
             </Button>
           )}
           <div className="flex gap-2">

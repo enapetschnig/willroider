@@ -4,11 +4,14 @@
 // Gerät als E-Mail:
 //   tb_unterschrift  Angestellte: Tätigkeitsbericht der abgelaufenen Periode
 //                    (21.–20.) nicht unterschrieben → am 21., 24. und 28.
-//   tb_luecke        Angestellte: seit 3 Arbeitstagen kein Eintrag im
-//                    Tätigkeitsbericht → alle 3 Tage (Feiertage, Betriebs-
+//   tb_luecke        Angestellte: seit 2 Arbeitstagen kein Eintrag im
+//                    Tätigkeitsbericht → alle 2 Tage (Feiertage, Betriebs-
 //                    urlaub laut Arbeitszeitkalender zählen nicht)
-//   bsb_unterschrift Bauarbeiter: Stundenbericht seit 2 Tagen offen → alle 3 Tage
-//                    (zurückgesetzte: ab dem Zurücksetzen)
+//   stunden_luecke   Bauarbeiter: seit 2 Arbeitstagen keine Stunden → alle 2 Tage
+//                    (J. Maurer 02.12.2026: „das jeder schreiben muss spätesten jeden 2 Tag“)
+//   bsb_unterschrift Bauarbeiter: Stundenbericht seit 2 Tagen offen → alle 2 Tage
+//                    (zurückgesetzte: ab dem Zurücksetzen; nur Perioden ab 01.12.2026,
+//                    ohne die von der Verwaltung als erledigt markierten)
 //   unterweisung     fällige Unterweisung (höchstens 14 Tage alt) nicht bestätigt → täglich
 //   tb_freigabe      Freigeber: N Tätigkeitsberichte warten → täglich
 //   bsb_kontrolle    Büro: N Stundenberichte warten auf Kontrolle → täglich
@@ -47,6 +50,11 @@ function kwMontag(jahr: number, kw: number): string {
   jan4.setUTCDate(jan4.getUTCDate() - wd + (kw - 1) * 7);
   return jan4.toISOString().slice(0, 10);
 }
+
+/** Stunden/Tätigkeitsbericht spätestens jeden 2. Arbeitstag (J. Maurer, 02.12.2026). */
+const LUECKE_ARBEITSTAGE = 2;
+/** Stundenberichte älterer Perioden werden nicht mehr angemahnt (alle als erledigt markiert). */
+const BSB_ERINNERN_AB = "2026-12-01";
 
 /** Arbeitstag = Werktag ohne Feiertag und nicht frei laut Arbeitszeitkalender
  *  (Betriebsurlaub, kurze Woche). Sonst gäbe es über Weihnachten Erinnerungen. */
@@ -147,10 +155,10 @@ Deno.serve(async (req) => {
 
   const { data: leute } = await sb
     .from("profiles")
-    .select("id, vorname, nachname, zeiterfassung_typ, is_active")
+    .select("id, vorname, nachname, zeiterfassung_typ, is_active, created_at")
     .eq("is_active", true)
     .range(0, 999);
-  const alle = (leute ?? []) as Array<{ id: string; vorname: string; nachname: string; zeiterfassung_typ: string | null }>;
+  const alle = (leute ?? []) as Array<{ id: string; vorname: string; nachname: string; zeiterfassung_typ: string | null; created_at: string | null }>;
   const angestellte = alle.filter((p) => p.zeiterfassung_typ === "angestellter");
 
   // ── tb_unterschrift: abgelaufene Periode nicht unterschrieben ──────────
@@ -178,56 +186,78 @@ Deno.serve(async (req) => {
     }
   }
 
-  // ── tb_luecke: seit 3 Werktagen kein Eintrag ───────────────────────────
+  // ── tb_luecke / stunden_luecke: seit 2 Arbeitstagen nichts eingetragen ─
+  // J. Maurer, 02.12.2026: „Erinnerungen automatisch das jeder schreiben muss spätesten
+  // jeden 2 Tag“. Vorher nur Angestellte nach 3 Arbeitstagen. Jede Zeile in stunden_tage
+  // zählt (auch Urlaub/Krank/Schule aus der Jahresplanung). Leasing hat keinen App-Zugang.
   {
-    if (istArbeitstag(heute, frei) && angestellte.length > 0) {
-      const seit = arbeitstageZurueck(heute, 3, frei);
-      const { data: tage } = await sb
-        .from("stunden_tage")
-        .select("mitarbeiter_id")
-        .in("mitarbeiter_id", angestellte.map((p) => p.id))
-        .gte("datum", seit)
-        .range(0, 9999);
-      const hat = new Set((tage ?? []).map((r: { mitarbeiter_id: string }) => r.mitarbeiter_id));
-      for (const p of angestellte) {
+    if (istArbeitstag(heute, frei)) {
+      const seit = arbeitstageZurueck(heute, LUECKE_ARBEITSTAGE, frei);
+      const pflichtig = alle.filter(
+        (p) =>
+          (p.zeiterfassung_typ === "angestellter" || p.zeiterfassung_typ === "bauarbeiter") &&
+          // Neue Konten erst, wenn sie die ganze Frist dabei sind.
+          (!p.created_at || p.created_at.slice(0, 10) < seit),
+      );
+      const hat = new Set<string>();
+      for (let i = 0; i < pflichtig.length; i += 200) {
+        const { data: tage } = await sb
+          .from("stunden_tage")
+          .select("mitarbeiter_id")
+          .in("mitarbeiter_id", pflichtig.slice(i, i + 200).map((p) => p.id))
+          .gte("datum", seit)
+          .range(0, 9999);
+        for (const r of (tage ?? []) as Array<{ mitarbeiter_id: string }>) hat.add(r.mitarbeiter_id);
+      }
+      for (const p of pflichtig) {
         if (hat.has(p.id)) continue;
+        const angestellt = p.zeiterfassung_typ === "angestellter";
         geplant.push({
           userId: p.id,
-          stunden: 24 * 3 - 2,
-          n: {
-            art: "tb_luecke",
-            bezug: null,
-            titel: "Tätigkeitsbericht nachtragen",
-            text: "Seit drei Arbeitstagen steht nichts in deinem Tätigkeitsbericht. Bitte die Tage nachtragen.",
-            url: "/taetigkeitsbericht",
-          },
+          stunden: 24 * LUECKE_ARBEITSTAGE - 2,
+          n: angestellt
+            ? {
+                art: "tb_luecke",
+                bezug: null,
+                titel: "Tätigkeitsbericht nachtragen",
+                text: "Seit zwei Arbeitstagen steht nichts in deinem Tätigkeitsbericht. Bitte die Tage nachtragen.",
+                url: "/taetigkeitsbericht",
+              }
+            : {
+                art: "stunden_luecke",
+                bezug: null,
+                titel: "Stunden eintragen",
+                text: "Seit zwei Arbeitstagen sind keine Stunden von dir eingetragen. Bitte die Tage nachtragen.",
+                url: "/stunden",
+              },
         });
       }
     }
   }
 
   // ── bsb_unterschrift: Stundenbericht seit 2 Tagen offen ────────────────
-  // Nur Berichte der letzten drei Wochen — der Rückstand aus der Zeit vor
-  // dem Rollout wird nicht angemahnt.
+  // J. Maurer, 02.12.2026: alle alten (bis 30.11.) sind als erledigt markiert, ab 1.12. für
+  // alle scharf → Perioden ab BSB_ERINNERN_AB, ohne Altersgrenze, ohne erledigte, alle 2 Tage.
   {
     const grenze = new Date(Date.now() - 2 * 86400 * 1000).toISOString();
-    const aeltestens = new Date(Date.now() - 21 * 86400 * 1000).toISOString();
     // Vom Büro zur nochmaligen Unterschrift zurückgesetzt (J. Maurer, 01.12.2026): dann zählt
     // der Zeitpunkt des Zurücksetzens statt der Erstellung — sonst fiele ein älterer Bericht
     // aus dem 3-Wochen-Fenster und der Mitarbeiter bekäme keine Erinnerung.
     const sel = "id, mitarbeiter_id, jahr, monat, teil";
     const [{ data: neu }, { data: zurueck }] = await Promise.all([
       sb.from("stunden_berichte").select(sel).eq("status", "offen").is("zurueckgesetzt_am", null)
-        .lte("created_at", grenze).gte("created_at", aeltestens).range(0, 999),
+        .is("erledigt_ohne_unterschrift_am", null).gte("bis_datum", BSB_ERINNERN_AB)
+        .lte("created_at", grenze).range(0, 999),
       sb.from("stunden_berichte").select(sel).eq("status", "offen")
-        .lte("zurueckgesetzt_am", grenze).gte("zurueckgesetzt_am", aeltestens).range(0, 999),
+        .is("erledigt_ohne_unterschrift_am", null).gte("bis_datum", BSB_ERINNERN_AB)
+        .lte("zurueckgesetzt_am", grenze).range(0, 999),
     ]);
     const offen = [...(neu ?? []), ...(zurueck ?? [])];
     for (const b of offen as Array<{ id: string; mitarbeiter_id: string; jahr: number; monat: number; teil: number }>) {
       if (!alle.some((p) => p.id === b.mitarbeiter_id)) continue;
       geplant.push({
         userId: b.mitarbeiter_id,
-        stunden: 24 * 3 - 2,
+        stunden: 24 * 2 - 2,
         n: {
           art: "bsb_unterschrift",
           bezug: b.id,

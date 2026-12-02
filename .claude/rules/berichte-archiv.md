@@ -73,6 +73,10 @@ paths:
   (nach Bestätigung) werden in der App archiviert **und** nach SharePoint kopiert, **jährliche Unterordner**,
   Versand **gesammelt** (1× Stundenberichte, 1× Tätigkeitsberichte). Tabelle `bericht_archiv`
   (`ueberholt_am` bei neuer Fassung; Überholtes nicht auswählbar, `archiv-versenden` lehnt es ab).
+- **Monatsordner ab 2027** (J. Maurer, 02.12.2026: „…Personaleinteilung Zimmerei - General\Stundenlisten 2027 darunter Monatlich einen Ordner“):
+  BSB-Ablage war schon „Personaleinteilung Zimmerei / General / Stundenlisten {jahr}“; `bericht_ablage.stundenbericht.monatsordner_ab = 2027`
+  → `Stundenlisten 2027/01 Jänner` … (`_shared/ablageOrdner.ts`, Monat = Berichtsmonat). 2026 bleibt flach. Abgelegt wird beim
+  Versand/„Ins Archiv legen“, nicht beim „Berichte erzeugen“. Die 12 Ordner 2027 am 02.12. angelegt (Modus `vorbereiten`; `ansehen` = nur lesen).
 - **„Mitschicken“** (J. Maurer, 21.10.), standardmäßig an: Fahrtenbuch-PDF je TB (im Browser erzeugt,
   `extra_anhaenge`) und Krankmeldungen mit Datei aus `ma_dokumente`, die in die Periode fallen (TB 21.–20.,
   BSB Teil I/II). Bei Übergröße als Link.

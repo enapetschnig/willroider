@@ -1,5 +1,11 @@
 # Journal
 
+## 2026-12-02 – Stundenberichte: alte ohne Unterschrift erledigt, Erinnerung jeden 2. Tag, Monatsordner 2027 (J. Maurer)
+- 71 offene BSB (Juli–Nov.) per `erledigt_ohne_unterschrift_am` abgehakt (Status bleibt offen, keine ZA-Buchung); Knopf im Stundenbericht zum Abhaken/Aufheben.
+- `erinnerungen`: `stunden_luecke` (Bauarbeiter) + `tb_luecke` nach 2 Arbeitstagen, BSB-Unterschrift alle 2 Tage ab Perioden Dez. 2026. Probelauf: 3 Empfänger.
+- `bericht-ablegen`: ab 2027 Monatsordner „01 Jänner“ … unter „Stundenlisten 2027“; 12 Ordner angelegt.
+- Test `tests/roboter/2026-12-02-bsb-alte-erledigt-monatsordner.spec.ts`; Bereichstests + Grundprüfung grün (15).
+
 ## 2026-12-02 – Abwesenheit Bundesheer (C. Pließnig) · Evaluierung „Baustelle (SiGe)“ statt „Tagesbaustelle“ (E. Egger)
 - Bundesheer: neuer `tag_status 'bundesheer'` (BH), Knopf im Abwesenheits-Fenster der Jahresplanung; zählt wie Polierschule.
   DB: `stunden_tag_recompute`, `plan_fuer_tag`, `tagesplan_abwesende` ergänzt (live). Überall, wo Polierschule steht, ergänzt

@@ -16,7 +16,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PenLine, ArrowRight, ChevronDown, ChevronUp, FileSpreadsheet } from "lucide-react";
-import { useStundenBerichteList } from "@/hooks/useStundenBericht";
+import { useStundenBerichteList, istErledigtOhneUnterschrift, wartetAufUnterschrift } from "@/hooks/useStundenBericht";
 import type { StundenBerichtStatus } from "@/integrations/supabase/types";
 
 const STATUS: Record<StundenBerichtStatus, { label: string; cls: string }> = {
@@ -51,8 +51,8 @@ export function MeineStundenberichteCard({ userId }: { userId: string }) {
   });
   if (isLoading) return null;
 
-  const zuUnterschreiben = berichte.filter((b) => b.status === "offen");
-  const fruehere = berichte.filter((b) => b.status !== "offen").slice(0, 8);
+  const zuUnterschreiben = berichte.filter((b) => wartetAufUnterschrift(b));
+  const fruehere = berichte.filter((b) => !wartetAufUnterschrift(b)).slice(0, 8);
 
   return (
     <div className="space-y-2">
@@ -110,7 +110,9 @@ export function MeineStundenberichteCard({ userId }: { userId: string }) {
                 </div>
               )}
               {fruehere.map((b) => {
-                const s = STATUS[b.status];
+                const s = istErledigtOhneUnterschrift(b)
+                  ? { label: "Erledigt", cls: "bg-zinc-100 text-zinc-600 border-zinc-300" }
+                  : STATUS[b.status];
                 return (
                   <Link
                     key={b.id}

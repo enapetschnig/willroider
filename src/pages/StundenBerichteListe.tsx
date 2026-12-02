@@ -27,6 +27,7 @@ import type { StundenBerichtStatus } from "@/integrations/supabase/types";
 import {
   useStundenBerichteList,
   useStundenBerichtAktionen,
+  istErledigtOhneUnterschrift,
 } from "@/hooks/useStundenBericht";
 import { BsbVersendenDialog } from "@/components/BsbVersendenDialog";
 import { UnterschriftDialog } from "@/components/UnterschriftDialog";
@@ -56,6 +57,12 @@ const STATUS_BADGE: Record<StundenBerichtStatus, { label: string; cls: string }>
     label: "Abgeschlossen — versendet",
     cls: "bg-emerald-600 text-white border-emerald-700",
   },
+};
+
+/** Alte Berichte, ohne Unterschrift als erledigt markiert (J. Maurer, 02.12.2026). */
+const ERLEDIGT_BADGE = {
+  label: "Erledigt (ohne Unterschrift)",
+  cls: "bg-zinc-100 text-zinc-600 border-zinc-300",
 };
 
 const STATUS_ORDER: Record<StundenBerichtStatus, number> = {
@@ -102,6 +109,8 @@ export default function StundenBerichteListe() {
    *  damit der Beta-Rückstand aus Vormonaten nicht unsichtbar bleibt. */
   const { data: offeneBerichte = [] } = useStundenBerichteList({
     status: ["offen", "unterschrieben", "bestaetigt"],
+    // Alte, ohne Unterschrift erledigte Berichte warten nicht mehr (J. Maurer, 02.12.2026).
+    ohneErledigte: true,
   });
   // Filter für die offenen Berichte (Wunsch J. Maurer, 21.10.2026: „hier
   // sollte eine Monatsauswahl möglich sein" — 129 Einträge in einer Liste).
@@ -556,7 +565,7 @@ export default function StundenBerichteListe() {
                   </TableRow>
                 )}
                 {berichte.map((b) => {
-                  const badge = STATUS_BADGE[b.status];
+                  const badge = istErledigtOhneUnterschrift(b) ? ERLEDIGT_BADGE : STATUS_BADGE[b.status];
                   // Nur noch nicht Versendetes ist ankreuzbar (siehe versendbar).
                   const istVersendbar =
                     b.status === "unterschrieben" || b.status === "bestaetigt";

@@ -22,6 +22,17 @@ export interface StundenBerichtFull extends StundenBerichtMitMa {
   eintrittsdatum: string | null;
 }
 
+/** Wartet noch auf die Mitarbeiter-Unterschrift wurde aber von der Verwaltung
+ *  als erledigt markiert (alte Berichte, J. Maurer 02.12.2026). */
+export function istErledigtOhneUnterschrift(b: { status: string; erledigt_ohne_unterschrift_am?: string | null } | null | undefined): boolean {
+  return !!b && b.status === "offen" && !!(b as any).erledigt_ohne_unterschrift_am;
+}
+
+/** Bericht wartet wirklich noch auf die Unterschrift des Mitarbeiters. */
+export function wartetAufUnterschrift(b: { status: string } | null | undefined): boolean {
+  return !!b && b.status === "offen" && !istErledigtOhneUnterschrift(b);
+}
+
 /** Liste der Berichte (für Kontroll-Liste + Dashboard-Karte). */
 export function useStundenBerichteList(params: {
   jahr?: number;
@@ -29,6 +40,9 @@ export function useStundenBerichteList(params: {
   teil?: number;
   mitarbeiterId?: string;
   status?: StundenBerichtStatus | StundenBerichtStatus[];
+  /** Ohne alte Berichte, die die Verwaltung ohne Unterschrift als erledigt
+   *  markiert hat (J. Maurer, 02.12.2026) — für Wartelisten und Hinweise. */
+  ohneErledigte?: boolean;
   enabled?: boolean;
 }) {
   return useQuery<StundenBerichtMitMa[]>({
@@ -50,6 +64,9 @@ export function useStundenBerichteList(params: {
         q = Array.isArray(params.status)
           ? q.in("status", params.status)
           : q.eq("status", params.status);
+      }
+      if (params.ohneErledigte) {
+        q = q.or("status.neq.offen,erledigt_ohne_unterschrift_am.is.null");
       }
       const { data, error } = await q;
       if (error) throw error;

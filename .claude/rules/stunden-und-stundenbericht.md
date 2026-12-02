@@ -140,6 +140,13 @@ paths:
   (→ unterschrieben) hat keinen Knopf. Hinweis: vor der Büro-Bestätigung sperrt die DB unterschriebene Tage nicht — über
   „Stunden → Ändern“ kann der Mitarbeiter sie noch ändern (im Bericht selbst nicht); erst die Bestätigung sperrt (`month_locked`).
   Test `2026-12-01-bsb-zur-unterschrift-zuruecksetzen`.
+- **Alte Berichte „ohne Unterschrift erledigt“** (J. Maurer, 02.12.2026: „Hier alle alten auf erfüllt setzen ab 1.12 für alle scharf
+  schalten“): Spalte `stunden_berichte.erledigt_ohne_unterschrift_am` (Status bleibt `offen` — kein neuer Enum-Wert, alte PWA-Stände
+  kennen ihn nicht), keine Bestätigung/ZA-Buchung/Versand/Archiv. Raus aus Warteliste, Dashboard-Karte, „Meine Stundenberichte“, Erinnerung;
+  Mitarbeiter kann ihn nicht mehr unterschreiben. Knopf im Stundenbericht (Verwaltung) „Ohne Unterschrift als erledigt markieren“ /
+  „Wieder auf Unterschrift warten“ (RPC `stunden_bericht_erledigt_setzen`). Alle 71 offenen bis 30.11. am 02.12. markiert (Sicherung
+  `sicherung_20261202_bsb_alt_erledigt` + `~/roboter/sicherungen/willroider-2026-12-02-bsb-alt-erledigt/`). Neue `offen`-Abfragen: `wartetAufUnterschrift()`
+  bzw. `useStundenBerichteList({ ohneErledigte: true })`. Test `2026-12-02-bsb-alte-erledigt-monatsordner`.
   Tägliche Erinnerung (`erinnerungen`, bsb_unterschrift): für zurückgesetzte Berichte zählt `zurueckgesetzt_am` statt `created_at`
   (2 Tage–3 Wochen), sonst fiel ein älterer zurückgesetzter Bericht aus dem Fenster (Gegenprobe 01.12.2026).
 - Erinnern an Unterschrift (Glocke, „Alle n erinnern“) → siehe `push-erinnerungen.md`.

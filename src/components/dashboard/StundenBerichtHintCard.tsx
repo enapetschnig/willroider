@@ -30,6 +30,7 @@ export function StundenBerichtHintCard() {
   const meine = useStundenBerichteList({
     mitarbeiterId: user?.id,
     status: "offen",
+    ohneErledigte: true,
     enabled: !!user && !istAngestellter,
   });
   const kontrolle = useStundenBerichteList({
