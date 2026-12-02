@@ -46,6 +46,7 @@ import { UnterweisungTablet } from "@/components/UnterweisungTablet";
 import { UnterweisungNachweis } from "@/components/UnterweisungNachweis";
 import { SharePointOrdnerCard } from "@/components/baustelle/SharePointOrdnerCard";
 import { nachweisAblegenWennFertig } from "@/lib/nachweisAblage";
+import { unterweisungLabel } from "@/lib/unterweisungen";
 import { EvaluierungFreigabe } from "@/components/evaluierung/EvaluierungFreigabe";
 
 type Baustelle = Database["public"]["Tables"]["baustellen"]["Row"];
@@ -1052,7 +1053,7 @@ export default function BaustelleDetail() {
                 <div key={e.id} className="flex items-center justify-between border-b py-2 text-sm">
                   <div>
                     {new Date(e.datum).toLocaleDateString("de-AT")} ·{" "}
-                    <Badge variant="outline">{e.typ}</Badge>
+                    <Badge variant="outline">{unterweisungLabel(e.typ as any) || e.typ}</Badge>
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant={e.abgeschlossen ? "default" : "outline"}>
