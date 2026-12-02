@@ -1261,7 +1261,7 @@ export default function StundenBericht() {
       <UeberstundenWahlCard
         bericht={bericht as any}
         bearbeitbar={
-          (bericht.status === "offen" && istEigentuemer) ||
+          (bericht.status === "offen" && istEigentuemer && !erledigt) ||
           (isAdmin && (bericht.status === "offen" || bericht.status === "unterschrieben"))
         }
         onUngespeichert={setWahlUngespeichert}

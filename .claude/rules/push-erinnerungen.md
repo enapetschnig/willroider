@@ -22,7 +22,7 @@ paths:
 - **Spätestens jeden 2. Arbeitstag schreiben** (J. Maurer, 02.12.2026: „Erinnerungen automatisch das jeder schreiben muss spätesten jeden
   2 Tag“): `tb_luecke` (Angestellte) von 3 auf 2 Arbeitstage, neu `stunden_luecke` (Bauarbeiter → `/stunden`), je alle 2 Tage; jede
   `stunden_tage`-Zeile zählt (auch Urlaub/Krank aus der Jahresplanung), Leasing nie, neue Konten erst nach der Frist. `bsb_unterschrift`
-  jetzt alle 2 Tage, ohne 3-Wochen-Grenze, nur Perioden ab 01.12.2026 und ohne „erledigt“ markierte. Probelauf 02.12.: 3 Empfänger.
+  jetzt alle 2 Tage, ohne 3-Wochen-Grenze, nur Perioden ab 01.12.2026 (vom Büro zurückgesetzte: jede Periode) und ohne „erledigt“ markierte. Probelauf 02.12.: 3 Empfänger.
   Probelauf ohne Schlüssel lokal: `net.http_post` aus SQL mit Vault `anon_key`/`sync_secret` wie der Cron, Antwort in `net._http_response`.
 - **SMS-Ersatz** (22.10.): `push-senden` mit `sms_ersatz: true` → ohne Push-Gerät SMS über Twilio
   (`sendeSms`), Nummer aus `profiles.telefon` oder Auth-Telefon; Mail-Ersatz überspringt `.invalid`.

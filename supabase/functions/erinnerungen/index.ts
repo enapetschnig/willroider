@@ -10,8 +10,8 @@
 //   stunden_luecke   Bauarbeiter: seit 2 Arbeitstagen keine Stunden → alle 2 Tage
 //                    (J. Maurer 02.12.2026: „das jeder schreiben muss spätesten jeden 2 Tag“)
 //   bsb_unterschrift Bauarbeiter: Stundenbericht seit 2 Tagen offen → alle 2 Tage
-//                    (zurückgesetzte: ab dem Zurücksetzen; nur Perioden ab 01.12.2026,
-//                    ohne die von der Verwaltung als erledigt markierten)
+//                    (zurückgesetzte: ab dem Zurücksetzen, egal welche Periode; sonst nur
+//                    Perioden ab 01.12.2026; nie die von der Verwaltung als erledigt markierten)
 //   unterweisung     fällige Unterweisung (höchstens 14 Tage alt) nicht bestätigt → täglich
 //   tb_freigabe      Freigeber: N Tätigkeitsberichte warten → täglich
 //   bsb_kontrolle    Büro: N Stundenberichte warten auf Kontrolle → täglich
@@ -248,8 +248,9 @@ Deno.serve(async (req) => {
       sb.from("stunden_berichte").select(sel).eq("status", "offen").is("zurueckgesetzt_am", null)
         .is("erledigt_ohne_unterschrift_am", null).gte("bis_datum", BSB_ERINNERN_AB)
         .lte("created_at", grenze).range(0, 999),
+      // Vom Büro zurückgesetzte: unabhängig von der Periode (bewusst neu zur Unterschrift gegeben).
       sb.from("stunden_berichte").select(sel).eq("status", "offen")
-        .is("erledigt_ohne_unterschrift_am", null).gte("bis_datum", BSB_ERINNERN_AB)
+        .is("erledigt_ohne_unterschrift_am", null)
         .lte("zurueckgesetzt_am", grenze).range(0, 999),
     ]);
     const offen = [...(neu ?? []), ...(zurueck ?? [])];
