@@ -160,4 +160,5 @@ paths:
   Monatsabschluss `za_buchungen art='auszahlung'` (negativ; höchstens ZA-Saldo; Hausregel = Saldo−100) und merkt
   `ueberstunden_ausbezahlt`/`_buchung_id`; `monatsabschluss_oeffnen` (Zurücksetzen/Wieder-öffnen) und Löschen des Berichts nehmen sie
   zurück. Steht am BSB/PDF („Überstunden: …“). Test `2026-12-02-bsb-ueberstunden-wahl-firma-als-baustelle`.
-
+  Offen/bekannt: löscht das Büro die Auszahlungs-Buchung unter ZA-Konten, zeigt der Bericht weiter „ausbezahlt: X h“. Nikolic hatte
+  seit Okt. keine Firma-Stunden; „Hundegger K2“ ohne Ziel-Baustelle bleibt eigene Zeile. Ob die drei auch Taggeld bekommen → bei Maurer nachgefragt.
