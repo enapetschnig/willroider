@@ -83,6 +83,7 @@ const STATUS_LABEL: Record<TagStatus, string> = {
   feiertag: "Feiertag",
   berufsschule: "Berufsschule",
   polierschule: "Polierschule",
+  bundesheer: "Bundesheer",
 };
 
 /** Kurzzeichen für Abwesenheits-Tage in der Monatstabelle. */
@@ -93,6 +94,7 @@ const RASTER_KUERZEL: Record<string, string> = {
   feiertag: "F",
   berufsschule: "BS",
   polierschule: "PS",
+  bundesheer: "BH",
 };
 
 /** Helle Badge-Farben je Eintrags-Art (Tages-Detail). */
@@ -105,6 +107,7 @@ const ART_BADGE: Record<TagStatus, string> = {
   feiertag: "bg-violet-50 text-violet-700 border border-violet-200",
   berufsschule: "bg-teal-50 text-teal-700 border border-teal-200",
   polierschule: "bg-indigo-50 text-indigo-700 border border-indigo-200",
+  bundesheer: "bg-lime-50 text-lime-800 border border-lime-200",
 };
 
 /** Kurz-Übersicht der Einträge eines Tages — für Tooltips. */

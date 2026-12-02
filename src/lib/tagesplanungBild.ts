@@ -162,6 +162,9 @@ function layout(ctx: CanvasRenderingContext2D, plan: TagesPlanData, draw: boolea
       urlaub: "Urlaub",
       krank: "krank",
       schlechtwetter: "SW",
+      berufsschule: "Berufsschule",
+      polierschule: "Polierschule",
+      bundesheer: "Bundesheer",
     };
     const kurz = (iso: string) => {
       const d = new Date(iso + "T00:00:00");

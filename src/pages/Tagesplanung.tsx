@@ -13,6 +13,7 @@
  */
 
 import { setzePflichtUnterweisung } from "@/lib/pflichtUnterweisung";
+import { STANDARD_UNTERWEISUNG_TYP } from "@/lib/unterweisungen";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -73,6 +74,7 @@ import {
   CalendarRange,
   GraduationCap,
   BookOpen,
+  Shield,
 } from "lucide-react";
 import { makeTagesplanungPdf } from "@/lib/tagesplanungPdf";
 import { getPoliereinsatzPaareFuerTag, vergleichePartien } from "@/lib/tagesplanung";
@@ -242,6 +244,9 @@ export default function Tagesplanung() {
       krank: "Krank",
       schlechtwetter: "Schlechtwetter",
       feiertag: "Feiertag",
+      berufsschule: "Berufsschule",
+      polierschule: "Polierschule",
+      bundesheer: "Bundesheer",
     };
     return new Map(
       (plan?.abwesende ?? []).map((a) => [a.ma.id, L[a.status] ?? a.status]),
@@ -319,7 +324,7 @@ export default function Tagesplanung() {
       .select("id")
       .in("mitarbeiter_id", anfassbar)
       .eq("datum", datum)
-      .in("tag_status", ["urlaub", "krank", "schlechtwetter", "feiertag", "berufsschule", "polierschule"])
+      .in("tag_status", ["urlaub", "krank", "schlechtwetter", "feiertag", "berufsschule", "polierschule", "bundesheer"])
       .in("status", ["erfasst", "ma_bestaetigt"]);
     const ids = (tage ?? []).map((t: any) => t.id as string);
     if (ids.length === 0) return { entfernt: 0, ausAntrag };
@@ -668,7 +673,7 @@ export default function Tagesplanung() {
         .from("stunden_tage")
         .select("mitarbeiter_id")
         .eq("datum", datum)
-        .in("tag_status", ["urlaub", "krank", "schlechtwetter", "berufsschule", "polierschule"]),
+        .in("tag_status", ["urlaub", "krank", "schlechtwetter", "berufsschule", "polierschule", "bundesheer"]),
       supabase
         .from("urlaubsantraege")
         .select("mitarbeiter_id")
@@ -1252,7 +1257,19 @@ export default function Tagesplanung() {
     setLegeAn(baustelleId);
     const { data: ev, error } = await supabase
       .from("evaluierungen")
-      .insert({ baustelle_id: baustelleId, datum: todayIso(), typ: "baustelle", checkliste: {}, abgeschlossen: false } as any)
+      // Seit 02.12.2026 (E. Egger) die SiGe-Evaluierung „Baustelle“ statt der
+      // alten Checkliste. Sie geht wie jede neue Unterweisung erst an die
+      // Eingeteilten, wenn der Bauleiter sie ausgefüllt und unterschrieben hat
+      // (freigegeben_am null, J. Maurer 27.10.) — ein leeres Formular soll
+      // niemand unterschreiben.
+      .insert({
+        baustelle_id: baustelleId,
+        datum: todayIso(),
+        typ: STANDARD_UNTERWEISUNG_TYP,
+        checkliste: {},
+        abgeschlossen: false,
+        freigegeben_am: null,
+      } as any)
       .select("id")
       .single();
     if (!error && ev) {
@@ -1382,9 +1399,9 @@ export default function Tagesplanung() {
               <DialogTitle>Unterweisung fehlt</DialogTitle>
               <DialogDescription>
                 Für diese Baustellen ist keine Unterweisung hinterlegt. Die eingeteilten
-                Mitarbeiter bekämen keine Aufforderung. Mit einem Klick die Standard-
-                Unterweisung „Baustelle" anlegen — Besonderheiten kann der Bauleiter danach
-                ergänzen.
+                Mitarbeiter bekämen keine Aufforderung. Mit einem Klick die Evaluierung
+                „Baustelle (SiGe)“ anlegen — der Bauleiter füllt sie bei der Baustelle im
+                Reiter Evaluierung aus und unterschreibt, dann geht sie an die Eingeteilten.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2">
@@ -2364,11 +2381,13 @@ function MitarbeiterSicht({
                     {a.status === "schlechtwetter" && <CloudRain className="h-3.5 w-3.5" />}
                     {a.status === "berufsschule" && <GraduationCap className="h-3.5 w-3.5" />}
                     {a.status === "polierschule" && <BookOpen className="h-3.5 w-3.5" />}
+                    {a.status === "bundesheer" && <Shield className="h-3.5 w-3.5" />}
                     {a.status === "urlaub" && "Urlaub"}
                     {a.status === "krank" && "Krank"}
                     {a.status === "schlechtwetter" && "Schlechtwetter"}
                     {a.status === "berufsschule" && "Berufsschule"}
                     {a.status === "polierschule" && "Polierschule"}
+                    {a.status === "bundesheer" && "Bundesheer"}
                     {a.bis && ` bis ${new Date(a.bis).toLocaleDateString("de-AT", { day: "2-digit", month: "2-digit" })}`}
                   </span>
                 </div>
@@ -2947,6 +2966,7 @@ function SonderfaelleBlock({
   const sw = abwesende.filter((a) => a.status === "schlechtwetter");
   const schule = abwesende.filter((a) => a.status === "berufsschule");
   const polierschule = abwesende.filter((a) => a.status === "polierschule");
+  const bundesheer = abwesende.filter((a) => a.status === "bundesheer");
 
   const [notizVal, setNotizVal] = useState(notiz);
   const [notizTimer, setNotizTimer] = useState<any>(null);
@@ -3020,6 +3040,12 @@ function SonderfaelleBlock({
           <div className="flex gap-2">
             <span style={{ fontWeight: "bold", minWidth: 110 }}>Polierschule:</span>
             <span>{renderListe(polierschule)}</span>
+          </div>
+        )}
+        {bundesheer.length > 0 && (
+          <div className="flex gap-2">
+            <span style={{ fontWeight: "bold", minWidth: 110 }}>Bundesheer:</span>
+            <span>{renderListe(bundesheer)}</span>
           </div>
         )}
         <div className="pt-2 border-t border-black/20 mt-2">

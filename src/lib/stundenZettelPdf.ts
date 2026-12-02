@@ -37,6 +37,9 @@ const STATUS_LABEL: Record<string, string> = {
   urlaub: "Urlaub",
   schlechtwetter: "SW",
   feiertag: "Feiertag",
+  berufsschule: "BS",
+  polierschule: "PS",
+  bundesheer: "BH",
 };
 
 const WT_KURZ = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];

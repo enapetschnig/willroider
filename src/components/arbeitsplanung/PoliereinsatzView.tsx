@@ -231,7 +231,7 @@ export function PoliereinsatzView({
         .select("mitarbeiter_id, datum, tag_status")
         // Nicht nur Urlaub: ein Krankenstand blieb hier sonst unsichtbar und
         // der Polier plante jemanden ein, der gar nicht da ist.
-        .in("tag_status", ["urlaub", "krank", "schlechtwetter", "berufsschule", "polierschule"])
+        .in("tag_status", ["urlaub", "krank", "schlechtwetter", "berufsschule", "polierschule", "bundesheer"])
         .gte("datum", rangeStartIso)
         .lte("datum", rangeEndIso)
         // PostgREST kappt standardmäßig bei 1000 Zeilen — bei vielen
@@ -444,6 +444,7 @@ export function PoliereinsatzView({
     schlechtwetter: "#f59e0b",
     berufsschule: "#0d9488",
     polierschule: "#4f46e5",
+    bundesheer: "#4d7c0f",
   };
   const ABW_LABEL: Record<string, string> = {
     urlaub: "Urlaub",
@@ -451,6 +452,7 @@ export function PoliereinsatzView({
     schlechtwetter: "Schlechtwetter",
     berufsschule: "Berufsschule",
     polierschule: "Polierschule",
+    bundesheer: "Bundesheer",
   };
 
   // ─── Gruppen: Partien mit Leiter oder Einsätzen ──────────────────────
@@ -512,7 +514,7 @@ export function PoliereinsatzView({
         supabase
           .from("stunden_tage")
           .select("mitarbeiter_id, datum, tag_status")
-          .in("tag_status", ["urlaub", "krank", "schlechtwetter", "berufsschule", "polierschule"])
+          .in("tag_status", ["urlaub", "krank", "schlechtwetter", "berufsschule", "polierschule", "bundesheer"])
           .gte("datum", pdfVon)
           .lte("datum", pdfBis)
           .range(0, 9999),

@@ -115,7 +115,7 @@ export async function makeTagesbaustellePdf(input: TagesbaustellePdfInput): Prom
     doc.setFontSize(7);
     doc.setTextColor(...GRAU);
     doc.text(`Seite ${seite} von ${SEITEN}`, m, pageH - 8);
-    doc.text("Evaluierung Tagesbaustellen · Holzbau Willroider GmbH", pageW / 2, pageH - 8, {
+    doc.text("Evaluierung Baustelle · Holzbau Willroider GmbH", pageW / 2, pageH - 8, {
       align: "center",
     });
     doc.text("Ingenieurbüro Wulz GmbH", pageW - m, pageH - 8, { align: "right" });

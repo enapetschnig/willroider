@@ -21,7 +21,8 @@ import { Plus, ShieldCheck, ShieldAlert, CheckCircle2, Clock, ChevronDown, Chevr
 import { loescheUnterweisung, setzePflichtUnterweisung } from "@/lib/pflichtUnterweisung";
 import type { Database, EvaluierungTyp, Json } from "@/integrations/supabase/types";
 import {
-  UNTERWEISUNG_OPTIONS,
+  STANDARD_UNTERWEISUNG_TYP,
+  unterweisungOptionenFuer,
   TAGESBAUSTELLE_FELDER,
   TAGESBAUSTELLE_GEFAHREN,
   getUnterweisung,
@@ -128,12 +129,12 @@ export default function Evaluierung() {
   useEffect(() => {
     load();
     if (baustelleParam) {
-      setEditing({ baustelle_id: baustelleParam, datum: localIso(), typ: "baustelle" });
+      setEditing({ baustelle_id: baustelleParam, datum: localIso(), typ: STANDARD_UNTERWEISUNG_TYP });
     }
   }, []);
 
   const openNew = () => {
-    setEditing({ datum: localIso(), typ: "baustelle" });
+    setEditing({ datum: localIso(), typ: STANDARD_UNTERWEISUNG_TYP });
     setChecklist({});
   };
 
@@ -182,7 +183,7 @@ export default function Evaluierung() {
       notizen: e.notizen ?? "",
       unterschriften,
     });
-    doc.save(`Evaluierung-Tagesbaustelle-${b?.kostenstelle || b?.bvh_name || "X"}-${e.datum}.pdf`);
+    doc.save(`Evaluierung-Baustelle-${b?.kostenstelle || b?.bvh_name || "X"}-${e.datum}.pdf`);
   };
 
   const downloadPdf = async (e: Eval, profile: Profile, sig: Unterschrift) => {
@@ -286,7 +287,7 @@ export default function Evaluierung() {
     const payload = {
       baustelle_id: baustelleId,
       datum: fd.get("datum") as string,
-      typ: (fd.get("typ") as EvaluierungTyp) || "baustelle",
+      typ: (fd.get("typ") as EvaluierungTyp) || STANDARD_UNTERWEISUNG_TYP,
       // Beim Bearbeiten Original-Werte behalten: sonst würde eine bereits
       // abgeschlossene Unterweisung auf "Offen" zurückgesetzt und der echte
       // Vortragende überschrieben. Nur beim Neuanlegen gelten die Defaults.
@@ -706,13 +707,13 @@ export default function Evaluierung() {
                   <Label>Unterweisungs-Typ</Label>
                   <select
                     name="typ"
-                    value={editing.typ ?? "baustelle"}
+                    value={editing.typ ?? STANDARD_UNTERWEISUNG_TYP}
                     onChange={(e) =>
                       setEditing((prev) => (prev ? { ...prev, typ: e.target.value as EvaluierungTyp } : prev))
                     }
                     className="w-full h-10 rounded-md border bg-background px-3 text-sm"
                   >
-                    {UNTERWEISUNG_OPTIONS.map((u) => (
+                    {unterweisungOptionenFuer(editing.typ).map((u) => (
                       <option key={u.value} value={u.value}>
                         {u.label}
                       </option>

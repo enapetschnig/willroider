@@ -174,7 +174,7 @@ Deno.serve(async (req) => {
     sb
       .from("stunden_tage")
       .select("mitarbeiter_id, datum, tag_status")
-      .in("tag_status", ["urlaub", "krank", "schlechtwetter", "berufsschule"])
+      .in("tag_status", ["urlaub", "krank", "schlechtwetter", "berufsschule", "polierschule", "bundesheer"])
       .gte("datum", von)
       .lte("datum", bis)
       .range(0, 9999),

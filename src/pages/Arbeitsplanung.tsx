@@ -78,6 +78,7 @@ const FEHLZEIT_LABEL: Record<string, string> = {
   SW: "Schlechtwetter",
   BS: "Berufsschule",
   PS: "Polierschule",
+  BH: "Bundesheer",
   "U?": "Urlaub beantragt",
 };
 const FEHLZEIT_COLOR: Record<string, string> = {
@@ -87,6 +88,7 @@ const FEHLZEIT_COLOR: Record<string, string> = {
   SW: "#f59e0b",
   BS: "#0d9488",
   PS: "#4f46e5",
+  BH: "#4d7c0f",
   "U?": "#f59e0b",
 };
 // Mapping Planungs-Code → stunden_tage.tag_status (Enum der Zeiterfassung).
@@ -105,6 +107,8 @@ const FEHLZEIT_TAG_STATUS: Record<string, TagStatus> = {
   // Polierschule (Wunsch 12.10.2026): zählt wie die Berufsschule mit dem
   // Tages-Soll — kein Minus im Zeitausgleich, kein Urlaubsabzug.
   PS: "polierschule",
+  // Bundesheer (Wunsch C. Pließnig 02.12.2026): zählt wie die Polierschule.
+  BH: "bundesheer",
 };
 // Rück-Mapping tag_status → Planungs-Code (für Anzeige im Gantt)
 const TAG_STATUS_CODE: Record<string, string> = {
@@ -114,6 +118,7 @@ const TAG_STATUS_CODE: Record<string, string> = {
   schlechtwetter: "SW",
   berufsschule: "BS",
   polierschule: "PS",
+  bundesheer: "BH",
 };
 const FEHLZEIT_TAG_STATI = Object.keys(TAG_STATUS_CODE) as TagStatus[];
 

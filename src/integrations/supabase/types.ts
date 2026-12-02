@@ -43,7 +43,11 @@ export type TagStatus =
   /** Polierschule (Kurs/Ausbildung zum Polier) — zählt wie die
    *  Berufsschule mit dem Tages-Soll, wird nur im Abwesenheits-Fenster
    *  der Arbeitsplanung erfasst (Wunsch 12.10.2026). */
-  | 'polierschule';
+  | 'polierschule'
+  /** Bundesheer (Präsenzdienst/Waffenübung) — zählt wie Berufs-/Polierschule
+   *  mit dem Tages-Soll, nur im Abwesenheits-Fenster der Arbeitsplanung
+   *  erfasst (Wunsch C. Pließnig 02.12.2026). */
+  | 'bundesheer';
 export type BuchungStatus =
   | 'erfasst'
   | 'ma_bestaetigt'

@@ -55,16 +55,25 @@ export interface UnterweisungContent {
   bestätigung: string;
 }
 
-export const UNTERWEISUNG_OPTIONS: { value: UnterweisungType; label: string; description: string }[] = [
+/**
+ * Achtung Schlüssel (E. Egger 02.12.2026): „tagesbaustelle“ ist in der
+ * Datenbank der Schlüssel des SiGe-Formulars nach Vorlage Wulz — das ist die
+ * Evaluierung, die für JEDE Baustelle verwendet wird, und heißt deshalb in der
+ * Oberfläche „Baustelle (SiGe)“. „baustelle“ ist die alte
+ * Baustellen-Gefahrenevaluierung: wird für neue Unterweisungen nicht mehr
+ * angeboten, bestehende bleiben lesbar. Eine eigene Evaluierung für echte
+ * Tagesbaustellen bräuchte einen NEUEN Enum-Wert.
+ */
+export const UNTERWEISUNG_OPTIONS_ALLE: { value: UnterweisungType; label: string; description: string }[] = [
+  {
+    value: "tagesbaustelle",
+    label: "Evaluierung Baustelle (SiGe-Dokument)",
+    description: "§§ 4-5 ASchG · Gefahrenermittlung je Baustelle nach Vorlage Ingenieurbüro Wulz",
+  },
   {
     value: "werkstatt",
     label: "Werkstatt-Unterweisung",
     description: "§ 14 ASchG · Maschinen, PSA, allgemeine Sicherheit in der Halle",
-  },
-  {
-    value: "baustelle",
-    label: "Baustellen-Gefahrenevaluierung",
-    description: "Gefahren auf der Baustelle, Arbeitsmittel, Schutzmaßnahmen",
   },
   {
     value: "fertigteilmontage",
@@ -72,22 +81,38 @@ export const UNTERWEISUNG_OPTIONS: { value: UnterweisungType; label: string; des
     description: "Wand- & Deckenelemente, Anschlagen, Versetzen, Lagerung",
   },
   {
-    value: "tagesbaustelle",
-    label: "Evaluierung Tagesbaustellen (SiGe-Dokument)",
-    description: "§§ 4-5 ASchG · Gefahrenermittlung je Baustelle nach Vorlage Ingenieurbüro Wulz",
+    value: "baustelle",
+    label: "Baustellen-Gefahrenevaluierung (alt, nicht mehr verwendet)",
+    description: "Alte Checkliste — nur noch für bestehende Unterweisungen",
   },
 ];
+
+/** Typen, die für NEUE Unterweisungen angeboten werden (ohne die alte Baustellen-Evaluierung). */
+export const UNTERWEISUNG_OPTIONS = UNTERWEISUNG_OPTIONS_ALLE.filter((u) => u.value !== "baustelle");
+
+/** Standard-Typ für neue Unterweisungen auf einer Baustelle. */
+export const STANDARD_UNTERWEISUNG_TYP: UnterweisungType = "tagesbaustelle";
+
+/** Auswahl für ein Formular: neue Typen, plus der aktuelle Wert, falls er ein alter ist
+ *  (sonst zeigt das Select beim Bearbeiten einer alten Unterweisung etwas Falsches). */
+export function unterweisungOptionenFuer(aktuell: string | null | undefined) {
+  if (aktuell && !UNTERWEISUNG_OPTIONS.some((u) => u.value === aktuell)) {
+    const alt = UNTERWEISUNG_OPTIONS_ALLE.find((u) => u.value === aktuell);
+    if (alt) return [...UNTERWEISUNG_OPTIONS, alt];
+  }
+  return UNTERWEISUNG_OPTIONS;
+}
 
 export function unterweisungLabel(typ: EvaluierungTyp | null | undefined): string {
   switch (typ) {
     case "werkstatt":
       return "Werkstatt";
     case "baustelle":
-      return "Baustelle";
+      return "Baustelle (alt)";
     case "fertigteilmontage":
       return "Fertigteilmontage";
     case "tagesbaustelle":
-      return "Tagesbaustelle (SiGe)";
+      return "Baustelle (SiGe)";
     case "kurz":
       return "Kurzversion";
     case "lang":
@@ -266,7 +291,7 @@ const BAUSTELLE: UnterweisungContent = {
   id: "baustelle",
   title: "Gefahrenevaluierung Baustelle",
   subtitle: "Zimmerei / Tischlerei",
-  shortLabel: "Baustelle",
+  shortLabel: "Baustelle (alt)",
   rechtsgrundlage:
     "ASchG · Sicherheits- und Gesundheitsschutzdokument gemäß DOK-VO für Arbeitsstätten mit bis zu 10 Arbeitnehmern",
   sections: [
@@ -677,8 +702,8 @@ export const TAGESBAUSTELLE_GEFAHREN: GefahrGruppe[] = [
 export const TAGESBAUSTELLE: UnterweisungContent = {
   id: "tagesbaustelle",
   title: "Gefahrenermittlung und Beurteilung bei Bau- und Montagearbeiten",
-  subtitle: "Evaluierung Tagesbaustellen · Holzbau Willroider GmbH",
-  shortLabel: "Tagesbaustelle",
+  subtitle: "Evaluierung Baustelle · Holzbau Willroider GmbH",
+  shortLabel: "Baustelle",
   rechtsgrundlage:
     "Sicherheits- und Gesundheitsschutzdokument lt. §§ 4-5 ASchG · Externe Sicherheitsfachkraft: Ing. Stephan Wulz (Ingenieurbüro Wulz GmbH) · § 3 (6) Person lt. ASchG: Johannes Maurer",
   sections: [

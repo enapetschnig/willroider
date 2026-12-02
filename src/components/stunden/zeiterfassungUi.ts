@@ -13,6 +13,7 @@ import {
   Calendar,
   GraduationCap,
   BookOpen,
+  Shield,
 } from "lucide-react";
 import type { TagStatus } from "@/integrations/supabase/types";
 
@@ -25,6 +26,7 @@ export const STATUS_LABELS: Record<TagStatus, string> = {
   feiertag: "Feiertag",
   berufsschule: "Berufsschule",
   polierschule: "Polierschule",
+  bundesheer: "Bundesheer",
 };
 
 export const STATUS_ICONS = {
@@ -36,6 +38,7 @@ export const STATUS_ICONS = {
   feiertag: Calendar,
   berufsschule: GraduationCap,
   polierschule: BookOpen,
+  bundesheer: Shield,
 };
 
 /** Solider Farb-Stil (Knöpfe + Badges, aktiver Zustand). */
@@ -48,6 +51,7 @@ export const STATUS_COLORS: Record<TagStatus, string> = {
   feiertag: "bg-violet-500 text-white border-violet-500",
   berufsschule: "bg-teal-600 text-white border-teal-600",
   polierschule: "bg-indigo-600 text-white border-indigo-600",
+  bundesheer: "bg-lime-700 text-white border-lime-700",
 };
 
 /** Outline-Stil (Top-Toggle inaktiv) — gleiche Farbe, transparenter Hintergrund. */
@@ -60,6 +64,7 @@ export const STATUS_OUTLINE: Record<TagStatus, string> = {
   feiertag: "bg-background text-violet-700 border-violet-200",
   berufsschule: "bg-background text-teal-700 border-teal-200",
   polierschule: "bg-background text-indigo-700 border-indigo-200",
+  bundesheer: "bg-background text-lime-800 border-lime-200",
 };
 
 /** Linke Akzent-Border je Eintrags-Art (für Section-Karten). */
@@ -72,6 +77,7 @@ export const ART_BORDER: Record<TagStatus, string> = {
   feiertag: "border-l-violet-500",
   berufsschule: "border-l-teal-600",
   polierschule: "border-l-indigo-600",
+  bundesheer: "border-l-lime-700",
 };
 
 /** Reihenfolge, in der Art-Sections im MA-Block dargestellt werden. */
@@ -80,6 +86,7 @@ export const ART_REIHENFOLGE: TagStatus[] = [
   "firma",
   "berufsschule",
   "polierschule",
+  "bundesheer",
   "urlaub",
   "krank",
   "schlechtwetter",

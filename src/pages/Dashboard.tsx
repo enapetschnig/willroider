@@ -85,6 +85,9 @@ const FEHLZEIT_LABEL: Record<string, string> = {
   krank: "Krank",
   schlechtwetter: "Schlechtwetter",
   feiertag: "Feiertag",
+  berufsschule: "Berufsschule",
+  polierschule: "Polierschule",
+  bundesheer: "Bundesheer",
 };
 
 type HeuteEintrag = {

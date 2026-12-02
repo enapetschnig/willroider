@@ -1024,8 +1024,7 @@ export default function BaustelleDetail() {
                     <div className="flex flex-wrap gap-1.5">
                       {(
                         [
-                          ["baustelle", "Baustelle"],
-                          ["tagesbaustelle", "Tagesbaustelle (SiGe-Dokument)"],
+                          ["tagesbaustelle", "Baustelle (SiGe-Dokument)"],
                           ["fertigteilmontage", "Fertigteilmontage"],
                           ["werkstatt", "Werkstatt"],
                         ] as const

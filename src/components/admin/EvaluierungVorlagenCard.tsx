@@ -24,7 +24,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Plus, FileText, Pencil, Trash2 } from "lucide-react";
 import type { Database, EvaluierungTyp } from "@/integrations/supabase/types";
-import { UNTERWEISUNG_OPTIONS, unterweisungLabel } from "@/lib/unterweisungen";
+import { STANDARD_UNTERWEISUNG_TYP, unterweisungLabel, unterweisungOptionenFuer } from "@/lib/unterweisungen";
 
 type Vorlage = Database["public"]["Tables"]["evaluierung_vorlagen"]["Row"];
 
@@ -50,7 +50,7 @@ export function EvaluierungVorlagenCard() {
   if (!isAdmin) return null;
 
   const openNew = () =>
-    setEditing({ typ: "baustelle", aktiv: true, notizen: "" });
+    setEditing({ typ: STANDARD_UNTERWEISUNG_TYP, aktiv: true, notizen: "" });
 
   const save = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -58,7 +58,7 @@ export function EvaluierungVorlagenCard() {
     const fd = new FormData(e.currentTarget);
     const payload = {
       name: (fd.get("name") as string).trim(),
-      typ: (fd.get("typ") as EvaluierungTyp) || "baustelle",
+      typ: (fd.get("typ") as EvaluierungTyp) || STANDARD_UNTERWEISUNG_TYP,
       notizen: ((fd.get("notizen") as string) || "").trim() || null,
       aktiv: editing.aktiv ?? true,
       erstellt_von: user?.id ?? null,
@@ -204,10 +204,10 @@ export function EvaluierungVorlagenCard() {
                   <Label>Unterweisungs-Typ</Label>
                   <select
                     name="typ"
-                    defaultValue={editing.typ ?? "baustelle"}
+                    defaultValue={editing.typ ?? STANDARD_UNTERWEISUNG_TYP}
                     className="w-full h-10 rounded-md border bg-background px-3 text-sm"
                   >
-                    {UNTERWEISUNG_OPTIONS.map((u) => (
+                    {unterweisungOptionenFuer(editing.typ).map((u) => (
                       <option key={u.value} value={u.value}>
                         {u.label}
                       </option>

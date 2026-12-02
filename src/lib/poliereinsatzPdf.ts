@@ -81,6 +81,9 @@ const ABW_FARBE: Record<string, [number, number, number]> = {
   urlaub: [8, 145, 178],
   krank: [239, 68, 68],
   schlechtwetter: [245, 158, 11],
+  berufsschule: [13, 148, 136],
+  polierschule: [79, 70, 229],
+  bundesheer: [77, 124, 15],
 };
 const ABW_NAME: Record<string, string> = {
   urlaub: "Urlaub",

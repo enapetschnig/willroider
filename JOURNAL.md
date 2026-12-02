@@ -1,5 +1,16 @@
 # Journal
 
+## 2026-12-02 – Abwesenheit Bundesheer (C. Pließnig) · Evaluierung „Baustelle (SiGe)“ statt „Tagesbaustelle“ (E. Egger)
+- Bundesheer: neuer `tag_status 'bundesheer'` (BH), Knopf im Abwesenheits-Fenster der Jahresplanung; zählt wie Polierschule.
+  DB: `stunden_tag_recompute`, `plan_fuer_tag`, `tagesplan_abwesende` ergänzt (live). Überall, wo Polierschule steht, ergänzt
+  (Stunden, BSB, Auswertung, Tagesplan/-PDF/-Bild, Poliereinsatz/PDF, Dashboard, Stundenzettel); `einsatzplan-pdf` deployt
+  (las vorher auch Polierschule nicht).
+- Evaluierung: seit Oktober 7 neue `baustelle`-Unterweisungen (alte Checkliste), weil „Neue Evaluierung“, Tagesplanung
+  „Standard anlegen“, Vorlagen und Baustelle-Knöpfe sie vorbelegten. Jetzt: Wulz-Formular (`tagesbaustelle`) heißt „Baustelle
+  (SiGe)“ und ist Standard, die alte wird für Neue nicht mehr angeboten; Bestand (18 alte) unverändert. Eigene Evaluierung für
+  echte Tagesbaustellen offen — Inhalt/Vorlage vom Kunden fehlt.
+- Test `tests/roboter/2026-12-02-bundesheer-evaluierung-baustelle.spec.ts` (3 Fälle) + 14 Bereichs-/Grundtests grün.
+
 ## 2026-12-01 – Tätigkeitsbericht: entfernte Vormonats-Zeilen bleiben weg (J. Mainhard)
 - Wunsch: „Die Projekte vom Vormonat sind bei mir und Horvath automatisch da und gehen nicht zu löschen.“
 - Ursache: Übernahme aus der Vorperiode (23.11., N. Gwenger) — Mistkübel änderte nur den Browser-Zustand.

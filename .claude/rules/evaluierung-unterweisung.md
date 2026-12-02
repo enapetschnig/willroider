@@ -19,6 +19,13 @@ paths:
 
 - Typen (`UNTERWEISUNG_OPTIONS` in `lib/unterweisungen.ts`): werkstatt, baustelle, fertigteilmontage,
   tagesbaustelle (SiGe-Dokument nach Vorlage Ingenieurbüro Wulz, „Evaluierung neu.xlsx“, 18.09.).
+- **Achtung Schlüssel (E. Egger 02.12.2026):** DB-Typ `tagesbaustelle` = das Wulz-SiGe-Formular, das für JEDE Baustelle
+  verwendet wird → heißt in der Oberfläche „Baustelle (SiGe)“ und ist Standard (`STANDARD_UNTERWEISUNG_TYP`, auch Tagesplanung
+  „Standard anlegen“, dort unfreigegeben bis zur Unterschrift). Alter Typ `baustelle` = „Baustelle (alt)“, wird für Neue nicht
+  mehr angeboten (`unterweisungOptionenFuer` zeigt ihn nur beim Bearbeiten alter). Eine eigene Evaluierung für **echte
+  Tagesbaustellen** wünscht Egger — fehlt noch (Vorlage vom Kunden abwarten), bräuchte einen NEUEN Enum-Wert.
+  KI-Dialog (`EvaluierungKiDialog`) bietet weiter „Baustelle“ als Kategorie für eigene Checklisten an (dort nicht das alte Formular).
+  Test `tests/roboter/2026-12-02-bundesheer-evaluierung-baustelle.spec.ts`.
   Pflicht-Unterweisung je Baustelle: `baustellen.pflicht_evaluierung_id`, RPC `unterweisung_setzen`.
 - Unterschriften in `evaluierung_unterschriften` (`faellig_am`, `bestaetigt_ueber`, `gelesen_bestaetigt`).
   Zuteilung automatisch über die Einteilung (Trigger `pflicht_unterweisung_zuteilen`/`_nachholen`).

@@ -42,6 +42,9 @@ paths:
   kein Urlaubsabzug, erscheint in Stunden/BSB/Auswertung/Poliereinsatz/Tagesplan als abwesend.
   Neuer Abwesenheitstyp: überall dort ergänzen, wo `berufsschule` vorkommt (`git grep berufsschule`).
   Fallstrick: `ALTER TYPE … ADD VALUE` muss allein committet sein, bevor er benutzt wird.
+- **Bundesheer** (`'bundesheer'`, Code BH, olivgrün `#4d7c0f`, C. Pließnig 02.12.2026): Knopf im Abwesenheits-Fenster der
+  Jahresplanung, zählt wie Polierschule (Tages-Soll, kein ZA-Minus, kein Urlaubsabzug) — eigene Annahme, Kunde wollte nur den
+  Knopf. Migrationen `20261202100000/100100_bundesheer*.sql`. `einsatzplan-pdf` las bis dahin auch Polierschule nicht (nachgezogen).
 - Monatsabschluss rechnet für jeden Nicht-Arbeits-Status Tages-Soll (`baustelle`/`firma` → netto).
 - **ZA/Überstunden** (Frage M. Granitzer 01.12.2026): es gibt keinen eigenen Status „Zeitausgleich“ — früher aus = echte
   Zeit eintragen, beim BSB-„Bestätigen“ bucht `monatsabschluss_durchfuehren` Ist−Soll (× `za_faktor`) aufs ZA-Konto

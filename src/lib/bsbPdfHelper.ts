@@ -30,6 +30,7 @@ const STATUS_LABEL: Record<TagStatus, string> = {
   feiertag: "Feiertag",
   berufsschule: "Berufsschule",
   polierschule: "Polierschule",
+  bundesheer: "Bundesheer",
 };
 const ABWESEND_KUERZEL: Partial<Record<TagStatus, string>> = {
   urlaub: "U",
@@ -38,12 +39,14 @@ const ABWESEND_KUERZEL: Partial<Record<TagStatus, string>> = {
   feiertag: "F",
   berufsschule: "BS",
   polierschule: "PS",
+  bundesheer: "BH",
 };
 const ART_ORDER: Record<TagStatus, number> = {
   baustelle: 0,
   firma: 1,
   berufsschule: 2,
   polierschule: 2,
+  bundesheer: 2,
   urlaub: 3,
   krank: 4,
   schlechtwetter: 5,
