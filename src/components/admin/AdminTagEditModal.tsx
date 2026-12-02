@@ -50,6 +50,9 @@ const ART_OPTIONS: { value: TagStatus; label: string }[] = [
   { value: "urlaub", label: "Urlaub" },
   { value: "schlechtwetter", label: "Schlechtwetter" },
   { value: "feiertag", label: "Feiertag" },
+  { value: "berufsschule", label: "Berufsschule" },
+  { value: "polierschule", label: "Polierschule" },
+  { value: "bundesheer", label: "Bundesheer" },
 ];
 
 const istArbeitArt = (art: TagStatus) => art === "baustelle" || art === "firma";

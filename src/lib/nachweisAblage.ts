@@ -64,7 +64,8 @@ export async function nachweisAblegenWennFertig(evaluierungId: string): Promise<
   // Gleichzeitig von einem anderen Gerät abgelegt → nichts zu tun.
   if (upErr) return false;
 
-  const art = unterweisungLabel(e.typ as any) || "Unterweisung";
+  // Ohne „(alt)“ im Dateinamen der Ablage (alte Baustellen-Evaluierung, 02.12.2026).
+  const art = (unterweisungLabel(e.typ as any) || "Unterweisung").replace(/\s*\(alt\)$/, "");
   const fassung = (fruehere ?? 0) > 0 ? ` Fassung ${(fruehere ?? 0) + 1}` : "";
   const dateiname = `${[(b.kostenstelle ?? "").trim(), "Evaluierung", art, e.datum].filter(Boolean).join(" ")}${fassung}.pdf`
     .replace(/[<>:"/\\|?*]/g, "-");

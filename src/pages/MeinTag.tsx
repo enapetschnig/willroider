@@ -299,6 +299,12 @@ function HeuteEinteilungCard({ userId }: { userId: string }) {
               ? "krank"
               : data.abwesenheitArt === "urlaub"
               ? "auf Urlaub"
+              : data.abwesenheitArt === "berufsschule"
+              ? "abwesend (Berufsschule)"
+              : data.abwesenheitArt === "polierschule"
+              ? "abwesend (Polierschule)"
+              : data.abwesenheitArt === "bundesheer"
+              ? "abwesend (Bundesheer)"
               : "abwesend (Schlechtwetter)"}{" "}
             eingetragen.
           </div>
