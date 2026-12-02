@@ -69,7 +69,7 @@ export function useStundenBericht(id: string | undefined) {
         .from("stunden_berichte")
         .select(
           `*,
-           mitarbeiter:profiles!mitarbeiter_id(id, vorname, nachname, pers_nr),
+           mitarbeiter:profiles!mitarbeiter_id(id, vorname, nachname, pers_nr, bsb_firma_als_baustelle),
            aenderungen:stunden_bericht_aenderungen(*)`,
         )
         .eq("id", id!)

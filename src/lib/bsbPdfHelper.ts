@@ -19,6 +19,7 @@ import {
 import type { StundenTagFull } from "@/hooks/useStundenTag";
 import type { TagStatus } from "@/integrations/supabase/types";
 import { feiertagAt } from "@/lib/feiertage";
+import { ueberstundenText } from "@/lib/ueberstunden";
 
 const WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 const STATUS_LABEL: Record<TagStatus, string> = {
@@ -84,12 +85,89 @@ export function tagInfo(d: Date): { wd: string; frei: boolean; sonnFeiertag: boo
   };
 }
 
-interface RasterRow {
+export interface RasterRow {
   key: string;
   art: TagStatus;
   label: string;
   kostenstelle: string;
   perDay: Map<string, number>;
+}
+
+/** Baustelle x Tag-Raster des Berichts — gemeinsam für Seite und PDF.
+ *  `firmaAlsBaustelle` (Ausnahmeregelung je Person, J. Maurer 02.12.2026:
+ *  „Bei Krainer Oberrauner und Nicolitsch ist immer Baustelle auf dem Bericht
+ *  einzutragen“): Firma-Stunden auf einer Baustellen-Kostenstelle stehen als
+ *  Baustelle (ohne „(in der Firma)“), interne Kostenstellen bleiben. */
+export function baueRasterZeilen(
+  tage: StundenTagFull[],
+  baustelleMap: Map<string, any>,
+  firmaAlsBaustelle = false,
+): RasterRow[] {
+  const rowsMap = new Map<string, RasterRow>();
+  for (const t of tage) {
+    for (const e of t.taetigkeiten as any[]) {
+      let key: string;
+      let label: string;
+      let kst = "";
+      let art: TagStatus = e.art;
+      if (e.art === "baustelle") {
+        // Werk-Stunden laufen auf die Baustelle, für die vorgefertigt
+        // wurde; die Maschine steht in Klammern dahinter.
+        const zielId = e.ziel_baustelle_id ?? e.baustelle_id;
+        // In der Firma gearbeitet: eigene Zeile (N. Gwenger 05.10.).
+        const inFirma = e.ort === "firma" && !firmaAlsBaustelle;
+        key = `b:${zielId ?? "none"}${inFirma ? "|firma" : ""}`;
+        const b = zielId ? baustelleMap.get(zielId) : null;
+        label = b?.bvh_name ?? "Baustelle";
+        kst = b?.kostenstelle ?? "";
+        if (e.ziel_baustelle_id && e.baustelle_id) {
+          const mName = baustelleMap.get(e.baustelle_id)?.bvh_name;
+          if (mName) label = `${label} (${mName})`;
+        }
+        if (inFirma) label = `${label} (in der Firma)`;
+      } else if (e.art === "firma" && e.baustelle_id) {
+        // Firma mit Kostenstelle (N. Gwenger 08.10.): interne Kostenstelle
+        // unter ihrem Namen, Baustelle als „… (in der Firma)“.
+        const b = baustelleMap.get(e.baustelle_id);
+        const intern = b?.kategorie === "intern";
+        if (!intern && firmaAlsBaustelle) {
+          key = `b:${e.baustelle_id}`;
+          label = b?.bvh_name ?? "Baustelle";
+          art = "baustelle";
+        } else {
+          key = intern ? `b:${e.baustelle_id}` : `b:${e.baustelle_id}|firma`;
+          label = b?.bvh_name ?? "Firma";
+          if (!intern) label = `${label} (in der Firma)`;
+        }
+        kst = b?.kostenstelle ?? "";
+      } else if (e.art === "firma") {
+        key = "firma";
+        label = "Firma";
+      } else if (e.art === "schlechtwetter" && e.baustelle_id) {
+        // Schlechtwetter gehört zur Baustelle, mit Adresse (J. Maurer 02.11.).
+        const b = baustelleMap.get(e.baustelle_id);
+        key = `sw:${e.baustelle_id}`;
+        label = schlechtwetterLabel(b as BaustelleMitAdresse);
+        kst = b?.kostenstelle ?? "";
+      } else {
+        key = e.art;
+        label = STATUS_LABEL[e.art as TagStatus];
+      }
+      let row = rowsMap.get(key);
+      if (!row) {
+        row = { key, art, label, kostenstelle: kst, perDay: new Map() };
+        rowsMap.set(key, row);
+      }
+      row.perDay.set(
+        t.tag.datum,
+        (row.perDay.get(t.tag.datum) ?? 0) + Number(e.stunden || 0),
+      );
+    }
+  }
+  return [...rowsMap.values()].sort(
+    (a, b) =>
+      ART_ORDER[a.art] - ART_ORDER[b.art] || a.label.localeCompare(b.label),
+  );
 }
 
 export interface BuildBerichtPdfResult {
@@ -116,7 +194,7 @@ export async function buildBerichtPdf(
   const { data: bRaw, error: bErr } = await supabase
     .from("stunden_berichte")
     .select(
-      `*, mitarbeiter:profiles!mitarbeiter_id(id, vorname, nachname, pers_nr)`,
+      `*, mitarbeiter:profiles!mitarbeiter_id(id, vorname, nachname, pers_nr, bsb_firma_als_baustelle)`,
     )
     .eq("id", berichtId)
     .single();
@@ -182,72 +260,10 @@ export async function buildBerichtPdf(
     d.setDate(d.getDate() + 1);
   }
 
-  const rowsMap = new Map<string, RasterRow>();
-  for (const t of tage) {
-    for (const e of t.taetigkeiten as any[]) {
-      let key: string;
-      let label: string;
-      let kst = "";
-      if (e.art === "baustelle") {
-        // Werk-Stunden laufen auf die Baustelle, für die vorgefertigt
-        // wurde; die Maschine wandert in den Tätigkeitstext. Genau das
-        // meint „Stunden müssen auf die Baustelle gebucht werden".
-        const zielId = e.ziel_baustelle_id ?? e.baustelle_id;
-        // In der Firma gearbeitet: eigene Zeile (N. Gwenger 05.10.).
-        const inFirma = e.ort === "firma";
-        key = `b:${zielId ?? "none"}${inFirma ? "|firma" : ""}`;
-        const b = zielId ? baustelleMap.get(zielId) : null;
-        label = (b as any)?.bvh_name ?? "Baustelle";
-        kst = (b as any)?.kostenstelle ?? "";
-        if (e.ziel_baustelle_id && e.baustelle_id) {
-          const maschine = baustelleMap.get(e.baustelle_id);
-          const mName = (maschine as any)?.bvh_name;
-          if (mName) label = `${label} (${mName})`;
-        }
-        if (inFirma) label = `${label} (in der Firma)`;
-      } else if (e.art === "firma" && e.baustelle_id) {
-        // Firma mit Kostenstelle (N. Gwenger 08.10.): interne Kostenstelle
-        // unter ihrem Namen, Baustelle als „… (in der Firma)" — dieselbe
-        // Zeile wie früher die Baustellen-Zeilen mit Ort „Firma".
-        const b = baustelleMap.get(e.baustelle_id);
-        const intern = (b as any)?.kategorie === "intern";
-        key = intern ? `b:${e.baustelle_id}` : `b:${e.baustelle_id}|firma`;
-        label = (b as any)?.bvh_name ?? "Firma";
-        if (!intern) label = `${label} (in der Firma)`;
-        kst = (b as any)?.kostenstelle ?? "";
-      } else if (e.art === "firma") {
-        key = "firma";
-        label = "Firma";
-      } else if (e.art === "schlechtwetter" && e.baustelle_id) {
-        // Schlechtwetter gehört zur Baustelle, mit Adresse (J. Maurer 02.11.).
-        const b = baustelleMap.get(e.baustelle_id);
-        key = `sw:${e.baustelle_id}`;
-        label = schlechtwetterLabel(b as BaustelleMitAdresse);
-        kst = (b as any)?.kostenstelle ?? "";
-      } else {
-        key = e.art;
-        label = STATUS_LABEL[e.art as TagStatus];
-      }
-      let row = rowsMap.get(key);
-      if (!row) {
-        row = {
-          key,
-          art: e.art,
-          label,
-          kostenstelle: kst,
-          perDay: new Map(),
-        };
-        rowsMap.set(key, row);
-      }
-      row.perDay.set(
-        t.tag.datum,
-        (row.perDay.get(t.tag.datum) ?? 0) + Number(e.stunden || 0),
-      );
-    }
-  }
-  const rows = [...rowsMap.values()].sort(
-    (a, b) =>
-      ART_ORDER[a.art] - ART_ORDER[b.art] || a.label.localeCompare(b.label),
+  const rows = baueRasterZeilen(
+    tage,
+    baustelleMap as Map<string, any>,
+    !!bericht.mitarbeiter?.bsb_firma_als_baustelle,
   );
 
   // 7) Diff + Zulagen-Aggregation
@@ -334,6 +350,7 @@ export async function buildBerichtPdf(
         ? [`Fahrtgeld ${fmtHNum(fahrtgeldAgg.stunden)} h`]
         : []),
     ],
+    ueberstunden: ueberstundenText(bericht),
     zusatzZeilen: zusatz.map((z) => ({
       label: z.label,
       zellen: periodeTage.map((d) => {

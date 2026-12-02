@@ -49,7 +49,9 @@ paths:
 - **ZA/Überstunden** (Frage M. Granitzer 01.12.2026): es gibt keinen eigenen Status „Zeitausgleich“ — früher aus = echte
   Zeit eintragen, beim BSB-„Bestätigen“ bucht `monatsabschluss_durchfuehren` Ist−Soll (× `za_faktor`) aufs ZA-Konto
   (Plus wird gesammelt, ganzer Tag ohne Eintrag = minus Tages-Soll). Auszahlung nur als Büro-Buchung (`za_buchungen.art='auszahlung'`,
-  Verwaltung → ZA-Konten); ob ausbezahlt wird, entscheidet die Firma. Saldo auf Mein Tag für MA seit 14.07. ausgeblendet (`ZEITKONTEN_SICHTBAR`).
+  Verwaltung → ZA-Konten); ob ausbezahlt wird, entscheidet die Firma.
+  **Seit 02.12.2026 (J. Maurer):** MA wählt am BSB Teil II ansparen/auszahlen (h); ohne Wahl Hausregel ZA bis 100 h, Rest wird
+  beim Bestätigen automatisch als `auszahlung` gebucht → `stunden-und-stundenbericht.md`. Saldo auf Mein Tag für MA seit 14.07. ausgeblendet (`ZEITKONTEN_SICHTBAR`).
 - Urlaub: genehmigter Urlaub lässt sich löschen, Konto wird gutgeschrieben (J. Maurer, 31.08./01.09.);
   „Zeitraum ändern“ passt Antrag und Tageszahl an. Genehmigen mit Recht `urlaub.genehmigen`.
 - Stundenweise Abwesenheit/Krankheit möglich (31.08./13.08.).

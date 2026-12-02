@@ -40,6 +40,8 @@ export interface BsbPdfInput {
   summenZeile: string[]; // Tages-Summen
   summeGesamt: string;
   zulagen: string[];
+  /** Nur Teil II: Überstunden-Wahl des Mitarbeiters (J. Maurer 02.12.2026). */
+  ueberstunden?: string | null;
   /** Fahrgeld/Zulagen als Zeilen je Tag unter der Summe. */
   zusatzZeilen?: { label: string; zellen: string[]; summe: string }[];
   unterschrift: string | null; // Base64-PNG
@@ -243,6 +245,17 @@ export async function makeBaustellenstundenberichtPdf(
     y,
   );
   y += 6;
+  }
+
+  // ─── Überstunden (nur Teil II) ─────────────────────────────────────────
+  if (input.ueberstunden) {
+    doc.setFontSize(8);
+    doc.setTextColor(30, 30, 30);
+    doc.setFont("helvetica", "bold");
+    doc.text("Überstunden:", margin, y);
+    doc.setFont("helvetica", "normal");
+    doc.text(input.ueberstunden, margin + 22, y);
+    y += 6;
   }
 
   // ─── Legende ───────────────────────────────────────────────────────────

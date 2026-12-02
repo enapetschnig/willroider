@@ -53,10 +53,11 @@ import { UnterschriftDialog } from "@/components/UnterschriftDialog";
 import { BsbVersendenDialog } from "@/components/BsbVersendenDialog";
 import { useZulagenTypen } from "@/hooks/useStammdatenStunden";
 import { aggregiereFahrtgeld, aggregiereZulagen, zusatzZeilenJeTag } from "@/lib/stundenAggregation";
-import { buildBerichtPdf, schlechtwetterLabel, tagInfo } from "@/lib/bsbPdfHelper";
+import { baueRasterZeilen, buildBerichtPdf, schlechtwetterLabel, tagInfo } from "@/lib/bsbPdfHelper";
 import { archiviereBericht } from "@/lib/berichtArchiv";
 import { ladeBeilagen } from "@/lib/berichtBeilagen";
 import { zipHerunterladen } from "@/lib/zipDownload";
+import { UeberstundenWahlCard } from "@/components/stunden/UeberstundenWahlCard";
 
 const STATUS_LABEL: Record<TagStatus, string> = {
   baustelle: "Baustelle",
@@ -191,14 +192,6 @@ function leererTag(mitarbeiterId: string, datum: string): StundenTagFull {
   };
 }
 
-interface RasterRow {
-  key: string;
-  art: TagStatus;
-  label: string;
-  kostenstelle: string;
-  perDay: Map<string, number>;
-}
-
 export default function StundenBericht() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -259,6 +252,8 @@ export default function StundenBericht() {
 
   const [editTag, setEditTag] = useState<StundenTagFull | null>(null);
   const [signOpen, setSignOpen] = useState(false);
+  /** Überstunden-Wahl (Teil II) noch nicht gespeichert — z. B. Auszahlen ohne Stunden. */
+  const [wahlUngespeichert, setWahlUngespeichert] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [versendenOpen, setVersendenOpen] = useState(false);
   /** Wenn gesetzt: Büro-User hat im Bestätigen-Dialog unterschrieben und
@@ -345,68 +340,12 @@ export default function StundenBericht() {
     return out;
   }, [bericht]);
 
-  const rows = useMemo(() => {
-    const map = new Map<string, RasterRow>();
-    for (const t of tage) {
-      for (const e of t.taetigkeiten) {
-        let key: string;
-        let label: string;
-        let kst = "";
-        if (e.art === "baustelle") {
-          // Werk-Stunden laufen auf die Baustelle, für die vorgefertigt
-          // wurde; die Maschine steht in Klammern dahinter.
-          const zielId = (e as any).ziel_baustelle_id ?? e.baustelle_id;
-          // In der Firma gearbeitet: eigene Zeile, damit es am Bericht
-          // ersichtlich ist (N. Gwenger 05.10.).
-          const inFirma = (e as any).ort === "firma";
-          key = `b:${zielId ?? "none"}${inFirma ? "|firma" : ""}`;
-          const b = zielId ? baustelleMap.get(zielId) : null;
-          label = b?.bvh_name ?? "Baustelle";
-          kst = b?.kostenstelle ?? "";
-          if ((e as any).ziel_baustelle_id && e.baustelle_id) {
-            const mName = baustelleMap.get(e.baustelle_id)?.bvh_name;
-            if (mName) label = `${label} (${mName})`;
-          }
-          if (inFirma) label = `${label} (in der Firma)`;
-        } else if (e.art === "firma" && e.baustelle_id) {
-          // Firma mit Kostenstelle (N. Gwenger 08.10.): interne Kostenstelle
-          // unter ihrem Namen, Baustelle als „… (in der Firma)" — dieselbe
-          // Zeile wie früher die Baustellen-Zeilen mit Ort „Firma".
-          const b = baustelleMap.get(e.baustelle_id);
-          const intern = b?.kategorie === "intern";
-          key = intern ? `b:${e.baustelle_id}` : `b:${e.baustelle_id}|firma`;
-          label = b?.bvh_name ?? "Firma";
-          if (!intern) label = `${label} (in der Firma)`;
-          kst = b?.kostenstelle ?? "";
-        } else if (e.art === "firma") {
-          key = "firma";
-          label = "Firma";
-        } else if (e.art === "schlechtwetter" && e.baustelle_id) {
-          // Schlechtwetter gehört zur Baustelle, mit Adresse (J. Maurer 02.11.).
-          const b = baustelleMap.get(e.baustelle_id);
-          key = `sw:${e.baustelle_id}`;
-          label = schlechtwetterLabel(b);
-          kst = b?.kostenstelle ?? "";
-        } else {
-          key = e.art;
-          label = STATUS_LABEL[e.art];
-        }
-        let row = map.get(key);
-        if (!row) {
-          row = { key, art: e.art, label, kostenstelle: kst, perDay: new Map() };
-          map.set(key, row);
-        }
-        row.perDay.set(
-          t.tag.datum,
-          (row.perDay.get(t.tag.datum) ?? 0) + Number(e.stunden || 0),
-        );
-      }
-    }
-    return [...map.values()].sort(
-      (a, b) =>
-        ART_ORDER[a.art] - ART_ORDER[b.art] || a.label.localeCompare(b.label),
-    );
-  }, [tage, baustelleMap]);
+  /** Ausnahmeregelung je Person: Firma-Stunden stehen als Baustelle (J. Maurer 02.12.2026). */
+  const firmaAlsBaustelle = !!(bericht?.mitarbeiter as any)?.bsb_firma_als_baustelle;
+  const rows = useMemo(
+    () => baueRasterZeilen(tage, baustelleMap as Map<string, any>, firmaAlsBaustelle),
+    [tage, baustelleMap, firmaAlsBaustelle],
+  );
 
   const zulagenAgg = useMemo(
     () => aggregiereZulagen(tage, zulagenTypen),
@@ -528,6 +467,14 @@ export default function StundenBericht() {
   };
 
   const handleUnterschrift = async (dataUrl: string) => {
+    if (wahlUngespeichert) {
+      toast({
+        variant: "destructive",
+        title: "Überstunden",
+        description: "Bitte bei „Auszahlen“ die Stunden eintragen oder eine andere Wahl treffen.",
+      });
+      return;
+    }
     if (
       !window.confirm(
         "Bericht unterschreiben und abschicken? Danach kannst du nichts mehr ändern – nur das Büro kann ihn dir nochmal zum Ändern freigeben.",
@@ -1019,8 +966,11 @@ export default function StundenBericht() {
                       // Schlechtwetter mit Baustelle und Adresse wie Tabelle/PDF
                       // (J. Maurer 02.11.).
                       const istSw = e.art === "schlechtwetter" && !!baustelle;
+                      // Ausnahmeregelung: Firma auf Baustellen-KST = Baustelle (J. Maurer 02.12.2026)
+                      const firmaAufBaustelle =
+                        firmaAlsBaustelle && e.art === "firma" && !!baustelle && baustelle.kategorie !== "intern";
                       const label =
-                        e.art === "baustelle"
+                        e.art === "baustelle" || firmaAufBaustelle
                           ? baustelle?.bvh_name ?? "Baustelle"
                           : istSw
                             ? schlechtwetterLabel(baustelle)
@@ -1266,6 +1216,16 @@ export default function StundenBericht() {
           </CardContent>
         </Card>
       )}
+
+      {/* Überstunden ansparen/auszahlen am Monatsende (J. Maurer 02.12.2026) */}
+      <UeberstundenWahlCard
+        bericht={bericht as any}
+        bearbeitbar={
+          (bericht.status === "offen" && istEigentuemer) ||
+          (isAdmin && (bericht.status === "offen" || bericht.status === "unterschrieben"))
+        }
+        onUngespeichert={setWahlUngespeichert}
+      />
 
       {/* Unterschriften */}
       <Card>

@@ -149,3 +149,15 @@ paths:
   (Poliere mit `stunden.bsb.bestaetigen` bekamen „nicht berechtigt“). Supabase-Protokolle mit `application_name=mgmt-api`
   (z. B. „column b.name …“, „TESTERGEBNIS …“) sind eigene Abfragen der KI-Sitzungen, kein App-Fehler.
 - Zulagen-Zettel („Aufzeichnung Erschwerniszulage“) und Krankenzettel gehen seit 04.11.2026 mit dem BSB mit → `berichte-archiv.md`.
+- **Am Bericht immer Baustelle** (J. Maurer, 02.12.2026: „Bei Krainer Oberrauner und Nicolitsch ist immer Baustelle auf dem Bericht
+  einzutragen Ausnahmeregelung“): Schalter `profiles.bsb_firma_als_baustelle` (Verwaltung → Mitarbeiter → bearbeiten, „Am
+  Stundenbericht immer Baustelle“), gesetzt für Krainer, Oberrauner und Josef **Nikolic** (einziger Treffer zu „Nicolitsch“). Wirkt nur
+  auf Anzeige/PDF: Firma-Stunden auf Baustellen-KST ohne „(in der Firma)“, interne KST (Zimmerei Allgemein/Woodwork) bleiben;
+  Taggeld unverändert (Firma = kein Taggeld). Zeilenbildung Seite+PDF jetzt gemeinsam in `baueRasterZeilen()` (`bsbPdfHelper.ts`).
+- **Überstunden ansparen/auszahlen** (J. Maurer, 02.12.2026: „… wenn nichts ausgefüllt wird gilt die hausregel ansparren bis 100Std der
+  rest wird ausbezahlt“): nur Teil II, Karte „Überstunden (Monatsende)“ (`UeberstundenWahlCard`), RPC `stunden_bericht_ueberstunden_wahl`
+  (MA solange offen, Verwaltung bis zur Bestätigung). Beim Bestätigen/Versenden bucht `stunden_bericht_ueberstunden_buchen` nach dem
+  Monatsabschluss `za_buchungen art='auszahlung'` (negativ; höchstens ZA-Saldo; Hausregel = Saldo−100) und merkt
+  `ueberstunden_ausbezahlt`/`_buchung_id`; `monatsabschluss_oeffnen` (Zurücksetzen/Wieder-öffnen) und Löschen des Berichts nehmen sie
+  zurück. Steht am BSB/PDF („Überstunden: …“). Test `2026-12-02-bsb-ueberstunden-wahl-firma-als-baustelle`.
+

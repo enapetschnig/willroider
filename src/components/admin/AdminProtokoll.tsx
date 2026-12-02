@@ -19,6 +19,7 @@ const FELD_LABEL: Record<string, string> = {
   is_active: "Aktiv",
   is_partieleiter: "Partieleiter-Flag",
   in_tagesplanung: "In Tagesplanung",
+  bsb_firma_als_baustelle: "Bericht immer Baustelle",
   zeiterfassung_typ: "Zeiterfassung",
   rolle_id: "Rolle",
   partieleiter_id: "Partieleiter",

@@ -517,6 +517,7 @@ export default function Mitarbeiter() {
       fuehrerschein: str("fuehrerschein"),
       kran_berechtigung: fd.get("kran_berechtigung") === "on",
       in_tagesplanung: fd.get("in_tagesplanung") === "on",
+      bsb_firma_als_baustelle: fd.get("bsb_firma_als_baustelle") === "on",
       zeiterfassung_typ:
         (fd.get("zeiterfassung_typ") as string) === "angestellter"
           ? "angestellter"
@@ -1568,6 +1569,20 @@ export default function Mitarbeiter() {
                       In Tagesplanung einteilbar
                       <span className="block text-[11px] font-normal text-muted-foreground">
                         Aus = erscheint nicht in der Auswahl/Übernahme (Büro, Bauleitung …)
+                      </span>
+                    </Label>
+                  </div>
+                  {/* Ausnahmeregelung (J. Maurer 02.12.2026): „ist immer Baustelle auf dem Bericht einzutragen“ */}
+                  <div className="flex items-center gap-2 pt-1">
+                    <Switch
+                      id="bsb_firma_als_baustelle"
+                      name="bsb_firma_als_baustelle"
+                      defaultChecked={!!(editing as any).bsb_firma_als_baustelle}
+                    />
+                    <Label htmlFor="bsb_firma_als_baustelle">
+                      Am Stundenbericht immer Baustelle
+                      <span className="block text-[11px] font-normal text-muted-foreground">
+                        Ausnahmeregelung: Firma-Stunden auf einer Baustelle stehen am Bericht als Baustelle (ohne „in der Firma“)
                       </span>
                     </Label>
                   </div>
