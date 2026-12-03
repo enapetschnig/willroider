@@ -141,7 +141,7 @@ function isPdf(mimetype?: string | null) {
 
 export function BaustelleDokumente({ baustelleId }: { baustelleId: string }) {
   const { toast } = useToast();
-  const { role, profile } = useAuth();
+  const { role, rolleSchluessel, profile } = useAuth();
   const navigate = useNavigate();
   const [docs, setDocs] = useState<Dokument[]>([]);
   /** dokument_id → letzter Versand (für „schon verschickt?"). */
@@ -250,7 +250,8 @@ export function BaustelleDokumente({ baustelleId }: { baustelleId: string }) {
   }, [verknuepft, spOrdner, spTopsExtra, hatWurzelDateien]);
 
   const visibleFolders = useMemo(() => {
-    const r = role ?? "mitarbeiter";
+    // Wie in der DB (sichtbare_ordner): je Rollen-Schlüssel, auch eigene Rollen (Werkleiter).
+    const r = rolleSchluessel ?? role ?? "mitarbeiter";
     const eigene = (profile as any)?.ordner_sichtbar as string[] | null | undefined;
     const allowed = eigene ?? visibility[r] ?? DEFAULT_VISIBILITY[r] ?? DEFAULT_VISIBILITY.mitarbeiter;
     const allowedSet = new Set(allowed);
@@ -265,7 +266,7 @@ export function BaustelleDokumente({ baustelleId }: { baustelleId: string }) {
       // Für alle außer Büro/GF ist der Schriftverkehr nur der Berichtsordner
       f.klasse === "2-schriftverkehr" && !istPruefer && !verknuepft ? { ...f, label: "Berichte" } : f,
     );
-  }, [role, visibility, profile, alleFolders, verknuepft, spOrdner]);
+  }, [role, rolleSchluessel, visibility, profile, alleFolders, verknuepft, spOrdner]);
 
   const folderMeta = (key: string | null | undefined): FolderDef =>
     alleFolders.find((f) => f.key === key) ??

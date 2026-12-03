@@ -1969,7 +1969,7 @@ export default function Mitarbeiter() {
 }
 
 // ─── Ordner-Sichtbarkeit pro Rolle ───
-const ROLE_LABELS: { value: AppRole; label: string }[] = [
+const ROLE_LABELS: { value: string; label: string }[] = [
   { value: "geschaeftsfuehrung", label: "Geschäftsführung" },
   { value: "buero", label: "Büro" },
   { value: "bauleiter", label: "Vorarbeiter / Polier" },
@@ -1981,8 +1981,22 @@ function OrdnerVisibilitySettings() {
   const [visibility, setVisibility] = useState<Visibility>(DEFAULT_VISIBILITY);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // Spalten: feste Rollen + eigene Rollen aus `rollen` (z. B. „Werkleiter“) —
+  // die DB (sichtbare_ordner) liest die Liste je Rollen-Schlüssel.
+  const [spalten, setSpalten] = useState(ROLE_LABELS);
 
   useEffect(() => {
+    (supabase as any)
+      .from("rollen")
+      .select("schluessel, bezeichnung, sort_order")
+      .order("sort_order")
+      .then(({ data }: { data: unknown }) => {
+        const bekannt = new Set(ROLE_LABELS.map((r) => r.value));
+        const eigene = ((data as { schluessel: string; bezeichnung: string }[] | null) ?? [])
+          .filter((r) => !bekannt.has(r.schluessel))
+          .map((r) => ({ value: r.schluessel, label: r.bezeichnung }));
+        if (eigene.length > 0) setSpalten([...ROLE_LABELS, ...eigene]);
+      });
     supabase
       .from("app_settings")
       .select("value")
@@ -1994,7 +2008,7 @@ function OrdnerVisibilitySettings() {
       });
   }, []);
 
-  const toggle = (rolle: AppRole, ordnerKey: OrdnerKey) => {
+  const toggle = (rolle: string, ordnerKey: OrdnerKey) => {
     setVisibility((prev) => {
       const cur = new Set(prev[rolle] ?? []);
       if (cur.has(ordnerKey)) cur.delete(ordnerKey);
@@ -2037,7 +2051,7 @@ function OrdnerVisibilitySettings() {
             <thead className="bg-muted/60 sticky top-0">
               <tr>
                 <th className="text-left px-3 py-2 font-semibold">Ordner</th>
-                {ROLE_LABELS.map((r) => (
+                {spalten.map((r) => (
                   <th
                     key={r.value}
                     className="text-center px-2 py-2 text-[11px] font-semibold"
@@ -2060,7 +2074,7 @@ function OrdnerVisibilitySettings() {
                       {o.key}
                     </code>
                   </td>
-                  {ROLE_LABELS.map((r) => {
+                  {spalten.map((r) => {
                     const checked = (visibility[r.value] ?? []).includes(o.key);
                     return (
                       <td key={r.value} className="text-center px-2 py-1.5">

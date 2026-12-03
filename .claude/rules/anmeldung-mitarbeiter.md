@@ -74,3 +74,11 @@ paths:
   App blieb bei „Lädt…“. `AuthContext` startet offline nach 2,5 s mit der gespeicherten Anmeldung, lädt Profil/Rechte
   erst mit Netz (Ereignis `online`). Offline-Code nie auf `getSession()` warten lassen (`lib/plan/planSpeicher.nutzerId`).
 - Offline-Pläne, wartende Kopien und offene Tabs gehören je einer Person (geteiltes Tablet).
+
+## Eigene Rollen (03.12.2026, Rolle „Werkleiter“ – C. Pließnig)
+- Neue Rollen nur als Zeile in `rollen` (legacy_enum NULL, kein neuer `app_role`-Wert); der Sync-Trigger setzt dann
+  `user_roles.role = 'mitarbeiter'`. Deshalb im Frontend nie am Enum festmachen, ob jemand „Mitarbeiter“ ist:
+  `AuthContext.rolleSchluessel` (aus `rollen`) nutzen – sonst bekam eine eigene Rolle das kurze Handymenü.
+- Ordner-Sichtbarkeit (`app_settings.ordner_visibility`, DB `sichtbare_ordner`/`darf_ordner_sehen`) geht je
+  `rollen.schluessel`; fehlt der Eintrag, sieht die Rolle nur die Mindestliste. Werkleiter startete mit den Rechten
+  und Ordnern der Rolle Mitarbeiter. „Neuer Mitarbeiter“-Dialog bietet eigene Rollen an (setzt `rolle_id` nachträglich).

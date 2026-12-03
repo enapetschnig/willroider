@@ -84,7 +84,10 @@ export function NewMitarbeiterDialog({
   const [geburtsdatum, setGeburtsdatum] = useState("");
 
   // Rolle + Partie
-  const [rolle, setRolle] = useState<AppRole>("mitarbeiter");
+  // Feste Rollen = Enum-Wert; eigene Rollen aus `rollen` (z. B. „Werkleiter“)
+  // als "rolle:<id>" — die werden nach dem Anlegen per rolle_id gesetzt.
+  const [rolle, setRolle] = useState<string>("mitarbeiter");
+  const [eigeneRollen, setEigeneRollen] = useState<{ id: string; bezeichnung: string }[]>([]);
   const [partieId, setPartieId] = useState<string>("");
   const [isPartieleiter, setIsPartieleiter] = useState(false);
 
@@ -126,6 +129,18 @@ export function NewMitarbeiterDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    (supabase as any)
+      .from("rollen")
+      .select("id, bezeichnung, legacy_enum, sort_order")
+      .is("legacy_enum", null)
+      .order("sort_order")
+      .then(({ data }: { data: unknown }) => {
+        setEigeneRollen(((data as { id: string; bezeichnung: string }[] | null) ?? []).map((r) => ({ id: r.id, bezeichnung: r.bezeichnung })));
+      });
+  }, [open]);
+
   const willSms = inviteKanal === "sms" || inviteKanal === "beide";
   const willMail = inviteKanal === "email" || inviteKanal === "beide";
 
@@ -161,7 +176,7 @@ export function NewMitarbeiterDialog({
         email: email.trim().toLowerCase() || undefined,
         telefon: telefonNorm || undefined,
         geburtsdatum: geburtsdatum || undefined,
-        rolle,
+        rolle: rolle.startsWith("rolle:") ? "mitarbeiter" : (rolle as AppRole),
         partie_id: partieId || null,
         is_partieleiter: isPartieleiter,
         eintrittsdatum,
@@ -193,6 +208,22 @@ export function NewMitarbeiterDialog({
         description: data.error,
       });
       return;
+    }
+
+    if (rolle.startsWith("rolle:") && data?.user_id) {
+      const rolleId = rolle.slice("rolle:".length);
+      const { data: gesetzt, error: rolleErr } = await supabase
+        .from("user_roles")
+        .update({ rolle_id: rolleId } as any)
+        .eq("user_id", data.user_id)
+        .select("user_id");
+      if (rolleErr || !gesetzt || gesetzt.length === 0) {
+        toast({
+          variant: "destructive",
+          title: "Rolle nicht gesetzt",
+          description: `Konto ist angelegt, aber als Mitarbeiter. Bitte die Rolle in der Liste umstellen.${rolleErr ? " " + rolleErr.message : ""}`,
+        });
+      }
     }
 
     const result: CredentialsResult = {
@@ -343,12 +374,17 @@ export function NewMitarbeiterDialog({
                 <select
                   id="nm-rolle"
                   value={rolle}
-                  onChange={(e) => setRolle(e.target.value as AppRole)}
+                  onChange={(e) => setRolle(e.target.value)}
                   className="h-10 w-full rounded-md border bg-background px-3 text-sm"
                 >
                   {ROLES.map((r) => (
                     <option key={r.value} value={r.value}>
                       {r.label}
+                    </option>
+                  ))}
+                  {eigeneRollen.map((r) => (
+                    <option key={r.id} value={`rolle:${r.id}`}>
+                      {r.bezeichnung}
                     </option>
                   ))}
                 </select>

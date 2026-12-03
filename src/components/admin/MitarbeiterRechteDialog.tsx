@@ -84,7 +84,7 @@ export function MitarbeiterRechteDialog({
       setRollenOrdner(visibility[rs] ?? DEFAULT_VISIBILITY[rs] ?? DEFAULT_VISIBILITY.mitarbeiter);
       const eigene = profil.ordner_sichtbar ?? null;
       setOrdnerStandard(!eigene);
-      setOrdner(new Set(eigene ?? visibility[rs] ?? DEFAULT_VISIBILITY[rs] ?? []));
+      setOrdner(new Set(eigene ?? visibility[rs] ?? DEFAULT_VISIBILITY[rs] ?? DEFAULT_VISIBILITY.mitarbeiter));
       setLaden(false);
     })();
   }, [open, profil, rolleId, rolleSchluessel]);
