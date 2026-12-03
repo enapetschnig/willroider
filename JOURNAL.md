@@ -1,5 +1,8 @@
 # Journal
 
+## 2026-12-03 – Nachtprüfung: ganze Reihe `tests/roboter/`
+- Alle 35 Dateien / 41 Tests gegen die Testumgebung (Dev-Server, `--workers=4`): 41/41 grün in 1,8 min. Nichts an der App geändert, `bekannt-rot.txt` nicht nötig, `grund.txt` stimmt (alle 4 Dateien vorhanden).
+
 ## 2026-12-02 – Stundenberichte: alte ohne Unterschrift erledigt, Erinnerung jeden 2. Tag, Monatsordner 2027 (J. Maurer)
 - 71 offene BSB (Juli–Nov.) per `erledigt_ohne_unterschrift_am` abgehakt (Status bleibt offen, keine ZA-Buchung); Knopf im Stundenbericht zum Abhaken/Aufheben.
 - `erinnerungen`: `stunden_luecke` (Bauarbeiter) + `tb_luecke` nach 2 Arbeitstagen, BSB-Unterschrift alle 2 Tage ab Perioden Dez. 2026. Probelauf: 3 Empfänger.

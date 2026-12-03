@@ -6,7 +6,7 @@ paths:
 
 - **Laufen parallel** (`tests/roboter/parallel-ok` liegt seit 20.11.2026 → `--workers=4`; Christoph: „halb parallel ist
   schlimmer als einzeln“). Vorher `--workers=1`. Gegen die Testumgebung: `TEST_API_URL/TEST_ANON_KEY/TEST_SERVICE_ROLE_KEY/
-  TEST_APP_URL`, `-c tests/roboter/playwright.config.ts`. Ganze Reihe ≈ 30 s mit 4 Workern.
+  TEST_APP_URL`, `-c tests/roboter/playwright.config.ts`. Ganze Reihe ≈ 2 min mit 4 Workern (03.12.2026: 41 Tests in 1,8 min, alle grün).
 - Jeder Test legt eigene Daten an und fasst nur diese an: E-Mail mit Zufallsanhang (`${Date.now()}${Math.random()…}`),
   `stamp` mit Zufallsanteil — **`baustellen.kostenstelle` ist unique**, gleiche Millisekunde in zwei Tests ⇒ 409.
 - Nichts Gemeinsames ändern/zählen: `tagesplanung_freigaben` gilt je **Datum für alle** → eigene Zufallstage weit in der
