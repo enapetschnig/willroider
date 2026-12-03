@@ -99,6 +99,8 @@ test("Rolle Werkleiter: in Berechtigungen + Mitarbeiter wählbar, Werkleiter bek
   const nav = pWl.locator("aside nav, nav").first();
   await expect(nav.getByRole("link", { name: "Jahresplanung", exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(pWl).not.toHaveURL(/\/mein-tag/);
+  // Kopfzeile zeigt den Namen der Rolle, nicht die Enum-Basis „Mitarbeiter“
+  await expect(pWl.getByText(/Angemeldet als/)).toContainText("· Werkleiter");
   // Zum Vergleich: ein normaler Mitarbeiter landet in „Mein Tag“ (kurzes Menü bleibt)
   const mitarbeiter = await konto("Ma", `Werkl${stamp}`, { role: "mitarbeiter" });
   const ctxMa = await browser.newContext();

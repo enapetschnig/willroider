@@ -81,4 +81,4 @@ paths:
   `AuthContext.rolleSchluessel` (aus `rollen`) nutzen – sonst bekam eine eigene Rolle das kurze Handymenü.
 - Ordner-Sichtbarkeit (`app_settings.ordner_visibility`, DB `sichtbare_ordner`/`darf_ordner_sehen`) geht je
   `rollen.schluessel`; fehlt der Eintrag, sieht die Rolle nur die Mindestliste. Werkleiter startete mit den Rechten
-  und Ordnern der Rolle Mitarbeiter. „Neuer Mitarbeiter“-Dialog bietet eigene Rollen an (setzt `rolle_id` nachträglich).
+  und Ordnern der Rolle Mitarbeiter. „Neuer Mitarbeiter“-Dialog bietet eigene Rollen an (setzt `rolle_id` nachträglich). Kopfzeile/Konto-Menü zeigen `rolleBezeichnung` aus `rollen`.

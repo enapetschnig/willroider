@@ -3,7 +3,7 @@
 ## 03.12.2026 – Neue Rolle „Werkleiter“ (C. Pließnig)
 - Migration `20261203100000_rolle_werkleiter.sql` (live): Rolle in `rollen`, Start-Rechte/Ordner = Mitarbeiter.
 - Frontend: `rolleSchluessel` im AuthContext (kurzes Menü nur für echte Mitarbeiter), Ordner je Rollen-Schlüssel,
-  Spalte in Ordner-Sichtbarkeit, eigene Rollen im Dialog „Neuer Mitarbeiter“. Test `tests/roboter/2026-12-03-rolle-werkleiter.spec.ts`.
+  Spalte in Ordner-Sichtbarkeit, Rollenname in Kopfzeile/Konto-Menü, eigene Rollen im Dialog „Neuer Mitarbeiter“. Test `tests/roboter/2026-12-03-rolle-werkleiter.spec.ts`.
 
 ## 2026-12-03 – Nachtprüfung: ganze Reihe `tests/roboter/`
 - Alle 35 Dateien / 41 Tests gegen die Testumgebung (Dev-Server, `--workers=4`): 41/41 grün in 1,8 min. Nichts an der App geändert, `bekannt-rot.txt` nicht nötig, `grund.txt` stimmt (alle 4 Dateien vorhanden).

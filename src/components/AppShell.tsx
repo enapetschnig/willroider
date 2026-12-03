@@ -131,7 +131,7 @@ const NAV: NavItem[] = [
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { user, profile, role, isAdmin, canReview, hasPermission, signOut, einfacheAnsicht } = useAuth();
+  const { user, profile, role, rolleSchluessel, rolleBezeichnung, isAdmin, canReview, hasPermission, signOut, einfacheAnsicht } = useAuth();
   const navigate = useNavigate();
   const planViewerZustand = usePlanViewer();
   usePlanSync(!!user);
@@ -307,6 +307,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     buero: "Büro",
     mitarbeiter: "Mitarbeiter",
   };
+  // Eigene Rollen (z. B. „Werkleiter“) haben als Enum 'mitarbeiter' → Name aus `rollen`.
+  const rolleSchl = rolleSchluessel ?? role;
+  const rolleAnzeige = rolleSchl ? roleLabel[rolleSchl] ?? rolleBezeichnung ?? rolleSchl : null;
 
   return (
     <div className="min-h-screen bg-muted/30 flex">
@@ -385,7 +388,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
               <div className="hidden lg:block text-xs text-muted-foreground">
                 Angemeldet als <span className="font-medium text-foreground">{fullName}</span>
-                {role ? <span> · {roleLabel[role] ?? role}</span> : null}
+                {rolleAnzeige ? <span> · {rolleAnzeige}</span> : null}
               </div>
             </div>
 
@@ -412,9 +415,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuLabel>{fullName}</DropdownMenuLabel>
-                  {role ? (
+                  {rolleAnzeige ? (
                     <div className="px-2 pb-2 text-xs text-muted-foreground">
-                      {roleLabel[role] ?? role}
+                      {rolleAnzeige}
                     </div>
                   ) : null}
                   {!isStandalone && (

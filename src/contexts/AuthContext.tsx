@@ -27,6 +27,8 @@ type AuthContextValue = {
   role: AppRole | null;
   /** Schlüssel der Rolle aus `rollen` (auch eigene Rollen wie „werkleiter“). */
   rolleSchluessel: string | null;
+  /** Anzeigename der Rolle aus `rollen` (z. B. „Werkleiter“). */
+  rolleBezeichnung: string | null;
   loading: boolean;
   /** Permissions aus my_permissions()-RPC. Wenn permissionsLoaded=true,
    *  kann sich der Aufrufer auf die abgeleiteten Flags verlassen. */
@@ -70,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [testzugang, setTestzugang] = useState(false);
   const [role, setRole] = useState<AppRole | null>(null);
   const [rolleSchluessel, setRolleSchluessel] = useState<string | null>(null);
+  const [rolleBezeichnung, setRolleBezeichnung] = useState<string | null>(null);
   const [permissions, setPermissions] = useState<Set<PermissionKey>>(() => new Set());
   const [permissionsLoaded, setPermissionsLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -113,7 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         )
         .eq("id", userId)
         .maybeSingle(),
-      supabase.from("user_roles").select("role, rollen:rolle_id(schluessel)").eq("user_id", userId).maybeSingle(),
+      supabase.from("user_roles").select("role, rollen:rolle_id(schluessel, bezeichnung)").eq("user_id", userId).maybeSingle(),
     ]);
     // Gleiches Profil → gleiches Objekt behalten. Sonst lädt jede Seite,
     // die am Profil hängt, bei jeder Token-Erneuerung neu — am Handy passiert
@@ -129,6 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile((alt) => (JSON.stringify(alt) === JSON.stringify(neuProf) ? alt : neuProf));
     setRole((roleData?.role as AppRole) ?? null);
     setRolleSchluessel(((roleData as any)?.rollen?.schluessel as string | undefined) ?? (roleData?.role as string | undefined) ?? null);
+    setRolleBezeichnung(((roleData as any)?.rollen?.bezeichnung as string | undefined) ?? null);
     await loadPermissions();
   }, [loadPermissions]);
 
@@ -171,6 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setTestzugang(false);
         setRole(null);
         setRolleSchluessel(null);
+        setRolleBezeichnung(null);
         setPermissions(new Set());
         setPermissionsLoaded(true);
       }
@@ -245,6 +250,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setTestzugang(false);
     setRole(null);
     setRolleSchluessel(null);
+    setRolleBezeichnung(null);
     setPermissions(new Set());
   };
 
@@ -309,6 +315,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       testzugang,
       role,
       rolleSchluessel,
+      rolleBezeichnung,
       loading,
       permissions,
       permissionsLoaded,
@@ -324,7 +331,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshPermissions,
     }),
     [
-      session, user, profile, testzugang, role, rolleSchluessel, loading,
+      session, user, profile, testzugang, role, rolleSchluessel, rolleBezeichnung, loading,
       permissions, permissionsLoaded, hasPermission,
       isAdmin, isPolier, einfacheAnsicht, canPlan, canReview, canCreateBaustelle,
       refreshPermissions,
