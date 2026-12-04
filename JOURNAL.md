@@ -1,5 +1,8 @@
 # Journal
 
+## 2026-12-04 – Nachtprüfung: ganze Reihe `tests/roboter/`
+- 37 Dateien / 43 Tests gegen die Testumgebung (Dev-Server, `--workers=4`): 42/43 grün in 41 s. Rot nur `2026-12-04-neuer-mitarbeiter-rolle-warnung.spec.ts`: Strict-Mode-Verstoß, weil Radix-Toast kurz eine unsichtbare Vorlese-Kopie (`aria-live`) mit gleichem Text anlegt – Prüfung auf die Meldungsliste `getByLabel("Notifications (F8)")` eingegrenzt (gleich streng), danach 3/3 grün. App unverändert, `bekannt-rot.txt` nicht nötig, `grund.txt` stimmt.
+
 ## 03.12.2026 – Neue Rolle „Werkleiter“ (C. Pließnig)
 - Migration `20261203100000_rolle_werkleiter.sql` (live): Rolle in `rollen`, Start-Rechte/Ordner = Mitarbeiter.
 - Frontend: `rolleSchluessel` im AuthContext (kurzes Menü nur für echte Mitarbeiter), Ordner je Rollen-Schlüssel,

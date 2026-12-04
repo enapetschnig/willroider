@@ -65,11 +65,13 @@ test("Neuer Mitarbeiter: scheitert die eigene Rolle, bleibt „Rolle nicht geset
   await page.locator("#nm-rolle").selectOption({ label: "Werkleiter" });
   await page.getByRole("button", { name: "Anlegen", exact: true }).click();
 
-  await expect(page.getByText(`Neu Rw${stamp} angelegt – Rolle nicht gesetzt`)).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText(/Konto ist angelegt, aber als Mitarbeiter/)).toBeVisible();
+  // nur die sichtbare Meldungsliste – Radix legt kurz eine unsichtbare Vorlese-Kopie (aria-live) mit gleichem Text an
+  const meldungen = page.getByLabel("Notifications (F8)");
+  await expect(meldungen.getByText(`Neu Rw${stamp} angelegt – Rolle nicht gesetzt`)).toBeVisible({ timeout: 15_000 });
+  await expect(meldungen.getByText(/Konto ist angelegt, aber als Mitarbeiter/)).toBeVisible();
   // nach 3 s noch da (wird nicht von einer anderen Meldung verdrängt)
   await page.waitForTimeout(3000);
-  await expect(page.getByText(`Neu Rw${stamp} angelegt – Rolle nicht gesetzt`)).toBeVisible();
+  await expect(meldungen.getByText(`Neu Rw${stamp} angelegt – Rolle nicht gesetzt`)).toBeVisible();
   expect(rollenUpdate).toBe(1);
   expect(fehler).toEqual([]);
 });

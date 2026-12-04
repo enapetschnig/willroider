@@ -18,3 +18,5 @@ paths:
 - App für die Tests mit dem **Dev-Server** starten, nicht `vite preview`: einige Tests laden `/src/lib/*.ts` per `import()`
   (Bericht-PDF, Erschwernis-Zettel) → im Build rot. Bricht `vite` mit `ENOSPC … file watchers` ab:
   `CHOKIDAR_USEPOLLING=1 CHOKIDAR_INTERVAL=5000 npx vite …` (25.11.2026).
+- Toast-Texte nur in der Meldungsliste prüfen (`page.getByLabel("Notifications (F8)").getByText(…)`): Radix legt kurz eine
+  unsichtbare `aria-live`-Kopie mit gleichem Text an → `page.getByText` ist dann mehrdeutig (Nachtprüfung 04.12.2026).
