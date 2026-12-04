@@ -82,3 +82,5 @@ paths:
 - Ordner-Sichtbarkeit (`app_settings.ordner_visibility`, DB `sichtbare_ordner`/`darf_ordner_sehen`) geht je
   `rollen.schluessel`; fehlt der Eintrag, sieht die Rolle nur die Mindestliste. Werkleiter startete mit den Rechten
   und Ordnern der Rolle Mitarbeiter. „Neuer Mitarbeiter“-Dialog bietet eigene Rollen an (setzt `rolle_id` nachträglich). Kopfzeile/Konto-Menü zeigen `rolleBezeichnung` aus `rollen`.
+- Toasts: `TOAST_LIMIT = 1` (`use-toast.ts`) – eine Warnung mitten im Ablauf wird von der nächsten Erfolgsmeldung sofort
+  verdrängt. Warnungen in die Schlussmeldung einbauen (04.12.2026: „Rolle nicht gesetzt“ im Neuer-Mitarbeiter-Dialog war nie sichtbar).

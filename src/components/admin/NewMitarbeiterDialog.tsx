@@ -210,6 +210,9 @@ export function NewMitarbeiterDialog({
       return;
     }
 
+    // Nur EINE Meldung am Ende: TOAST_LIMIT = 1 (use-toast.ts) – eine eigene
+    // Warnung würde von der Erfolgsmeldung sofort verdrängt.
+    let rolleWarnung = "";
     if (rolle.startsWith("rolle:") && data?.user_id) {
       const rolleId = rolle.slice("rolle:".length);
       const { data: gesetzt, error: rolleErr } = await supabase
@@ -218,11 +221,7 @@ export function NewMitarbeiterDialog({
         .eq("user_id", data.user_id)
         .select("user_id");
       if (rolleErr || !gesetzt || gesetzt.length === 0) {
-        toast({
-          variant: "destructive",
-          title: "Rolle nicht gesetzt",
-          description: `Konto ist angelegt, aber als Mitarbeiter. Bitte die Rolle in der Liste umstellen.${rolleErr ? " " + rolleErr.message : ""}`,
-        });
+        rolleWarnung = `Rolle nicht gesetzt – Konto ist angelegt, aber als Mitarbeiter. Bitte die Rolle in der Liste umstellen.${rolleErr ? " " + rolleErr.message : ""}`;
       }
     }
 
@@ -253,10 +252,20 @@ export function NewMitarbeiterDialog({
           ? `E-Mail-Fehler: ${result.mail_error}`
           : "",
     ].filter(Boolean);
-    toast({
-      title: `${vorname} ${nachname} angelegt`,
-      description: versandTeile.join(" ") || "Keine Einladung verschickt.",
-    });
+    const versandText = versandTeile.join(" ") || "Keine Einladung verschickt.";
+    toast(
+      rolleWarnung
+        ? {
+            variant: "destructive",
+            title: `${vorname} ${nachname} angelegt – Rolle nicht gesetzt`,
+            description: `${rolleWarnung} ${versandText}`,
+            duration: 15000,
+          }
+        : {
+            title: `${vorname} ${nachname} angelegt`,
+            description: versandText,
+          },
+    );
 
     onCreated(result);
     onClose();
