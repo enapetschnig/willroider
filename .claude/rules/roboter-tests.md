@@ -20,3 +20,5 @@ paths:
   `CHOKIDAR_USEPOLLING=1 CHOKIDAR_INTERVAL=5000 npx vite …` (25.11.2026).
 - Toast-Texte nur in der Meldungsliste prüfen (`page.getByLabel("Notifications (F8)").getByText(…)`): Radix legt kurz eine
   unsichtbare `aria-live`-Kopie mit gleichem Text an → `page.getByText` ist dann mehrdeutig (Nachtprüfung 04.12.2026).
+- **Dev-Server vor der ganzen Reihe vorwärmen** (z. B. eine kurze Datei vorab laufen lassen): kalt mit `CHOKIDAR_USEPOLLING`
+  wurden am 05.12.2026 5 von 43 Tests rot (Seite/Knöpfe nicht rechtzeitig da, 2,3 min) – warm sofort 43/43 grün in 41 s, App unverändert.

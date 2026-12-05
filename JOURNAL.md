@@ -1,5 +1,8 @@
 # Journal
 
+## 2026-12-05 – Nachtprüfung: ganze Reihe `tests/roboter/`
+- 37 Dateien / 43 Tests (Dev-Server, `--workers=4`). Erster Lauf mit kaltem Dev-Server: 5 rot (Zeitüberschreitungen beim ersten Laden: Wunsch-Antwort, Regie übernehmen, Token-Schleife, Werkleiter, Rolle-Warnung). Die 5 einzeln grün, danach ganze Reihe 43/43 grün in 41 s. Keine Änderung seit der letzten Nachtprüfung, App unverändert, `bekannt-rot.txt` nicht nötig, `grund.txt` stimmt. Regel „vorwärmen“ ergänzt.
+
 ## 2026-12-04 – Nachtprüfung: ganze Reihe `tests/roboter/`
 - 37 Dateien / 43 Tests gegen die Testumgebung (Dev-Server, `--workers=4`): 42/43 grün in 41 s. Rot nur `2026-12-04-neuer-mitarbeiter-rolle-warnung.spec.ts`: Strict-Mode-Verstoß, weil Radix-Toast kurz eine unsichtbare Vorlese-Kopie (`aria-live`) mit gleichem Text anlegt – Prüfung auf die Meldungsliste `getByLabel("Notifications (F8)")` eingegrenzt (gleich streng), danach 3/3 grün. App unverändert, `bekannt-rot.txt` nicht nötig, `grund.txt` stimmt.
 
